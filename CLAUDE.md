@@ -13,7 +13,7 @@
 
 Ein **Lernprojekt**: Schritt für Schritt entsteht in Python ein eigenes kleines „Claude Code" – ein Agent im Terminal, der Tools benutzt, Dateien liest und bearbeitet, Befehle ausführt, Aufgaben an Unter-Agenten verteilt, sich Dinge merkt und mit Claude Code selbst kommunizieren kann. Das eigentliche Ziel ist **Verstehen**: wie Coding-Agents intern funktionieren, um sie selbst bauen und Claude Code effizienter nutzen zu können. Lernen und Weiterbauen sind gleich wichtig – im Zweifel lieber ein Schritt kleiner und dafür verstanden.
 
-**Zwei Repos.** Das Handbau-Repo des Users (`C:\dev\ApI-Spielerei`) war bis Commit `d390d95` identisch mit diesem. Dieses Repo entwickelt sich ab dort mit Claude weiter. Der User baut danach jedes Kapitel dort im **Coaching-Stil** nach: Er gibt die Kapitel-Anleitung zusammen mit `docs/lernpfad/NACHBAU-PROMPT.md` und seinem eigenen Code in einen Claude-Chat **ohne Zugriff auf dieses Repo**, lässt sich Schritt für Schritt Aufgaben stellen und tippt selbst – gleich oder abgewandelt. Darum muss jede Anleitung für sich allein verständlich sein. Das Handbau-Repo liest oder ändert Claude nur auf ausdrückliche Bitte.
+**Zwei Repos.** Das Handbau-Repo des Users (`C:\Users\Daniel\Desktop\API-Spielerei`, der Ordner über diesem; dieses Repo liegt darin verschachtelt) war bis Commit `d390d95` identisch mit diesem. Dieses Repo entwickelt sich ab dort mit Claude weiter. Der User baut danach jedes Kapitel dort im **Coaching-Stil** nach: Er gibt die Kapitel-Anleitung zusammen mit `docs/lernpfad/NACHBAU-PROMPT.md` und seinem eigenen Code in einen Claude-Chat **ohne Zugriff auf dieses Repo**, lässt sich Schritt für Schritt Aufgaben stellen und tippt selbst – gleich oder abgewandelt. Darum muss jede Anleitung für sich allein verständlich sein. Das Handbau-Repo liest oder ändert Claude nur auf ausdrückliche Bitte.
 
 ## 2. Wissensstand des Users
 
@@ -27,8 +27,8 @@ Ein **Lernprojekt**: Schritt für Schritt entsteht in Python ein eigenes kleines
 
 ### Ablauf eines Kapitels
 1. **Planen ohne Code:** Merkzettel zum Kapitel in `docs/lernpfad/README.md` lesen. Im Chat Ziel, Konzepte, Alternativen mit Empfehlung und eine nummerierte Schrittliste vorschlagen. **Auf das OK des Users warten.**
-2. **Plan sichern:** Branch `kapitel/NN-kurzname` von `main` anlegen. Erster Commit: Kapiteldatei mit Ziel, Voraussetzungen, Konzepten und der Schrittliste als Checkliste (`- [ ]`); Status in `docs/lernpfad/README.md` auf „in Arbeit".
-3. **Pro Schritt:** bauen → prüfen (§8) → Kommentare, Kapiteldoku, ggf. Grundlagen/Glossar/ADR, Haken in der Checkliste, „Aktueller Stand" aktualisieren → **ein Commit** (Claude committet, ohne vorher zu fragen) → im Chat erklären → **anhalten**.
+2. **Plan sichern:** Branch `kapitel/NN-kurzname` von `main` anlegen (der User, §6). Erster Commit: Kapiteldatei mit Ziel, Voraussetzungen, Konzepten und der Schrittliste als Checkliste (`- [ ]`); Status in `docs/lernpfad/README.md` auf „in Arbeit".
+3. **Pro Schritt:** bauen → prüfen (§8) → Kommentare, Kapiteldoku, ggf. Grundlagen/Glossar/ADR, Haken in der Checkliste, „Aktueller Stand" aktualisieren → im Chat erklären, dazu die fertigen Git-Befehle für **einen Commit** (§6) → **anhalten**. Den Commit führt der User aus.
 4. „weiter" oder OK heißt: nächster Schritt. Fragen beantwortet Claude, ohne weiterzubauen. Mehrere Schritte am Stück nur, wenn der User das sagt.
 5. **Abweichungen:** Will der User mitten im Kapitel etwas anderes, kurz einordnen (gehört zum Kapitel / eigenes Kapitel / nur eine Frage) und nachfragen, bevor Code entsteht. Neue Schritte kommen erst in die Checkliste, neue Kapitel in den Fahrplan.
 6. **Kapitelabschluss:** Ausprobieren, Merksätze, Kontrollfragen, Transfer-Übung und Weiterführend fertig schreiben; README, Architektur und §8 aktualisieren; Wissensstand (§2) abfragen; Zusammenfassung zeigen. Erst nach **ausdrücklicher Freigabe**: Merge und Tag (§6), Status „fertig".
@@ -108,6 +108,7 @@ lernen/NN_konzept.py               ausführbare Mini-Beispiele ohne API-Call
 
 ## 6. Git
 
+- **Der User führt alle Git-Befehle selbst aus** (Branch, add, commit, merge, tag, push). Claude coacht: sagt, wann ein Commit, Branch oder Push sinnvoll ist, gibt die fertigen Befehle samt Commit-Nachricht zum Kopieren und prüft danach mit lesenden Befehlen (`git status`, `git log`, `git diff`), ob alles stimmt. Schreibende Git-Befehle führt Claude nur auf ausdrückliche Bitte aus.
 - **Git ist Lernstoff:** Jeden neuen Git-Befehl beim ersten Einsatz im Chat in 2–3 Sätzen erklären und die benutzten Befehle immer zeigen, damit der User sie im Handbau-Repo selbst ausführen kann.
 - **Warum Branches** (Frage des Users): `main` bleibt immer lauffähig; ein Kapitel lässt sich in Ruhe bauen, verwerfen oder als Ganzes ansehen; `merge --no-ff` hält es als Klammer in der Historie sichtbar (`git log --first-parent --oneline main` zeigt eine Zeile pro Kapitel); Tags sind feste Lesezeichen zum Vergleichen und Nachbauen.
 - **Ein Branch pro Kapitel:** `kapitel/NN-kurzname`, abgezweigt von `main`.
@@ -124,7 +125,7 @@ lernen/NN_konzept.py               ausführbare Mini-Beispiele ohne API-Call
 - **Korrekturen** an einem schon committeten Schritt: neuer Commit (`Schritt N korrigiert: …`), die Anleitung im selben Commit auf den Endstand bringen. Kein `--amend`, kein Rebase, kein Force-Push ohne ausdrückliche Bitte.
 - **Kapitelende** (erst nach Freigabe): `git switch main`, `git merge --no-ff kapitel/NN-kurzname -m "Kapitel NN: Titel"`, `git tag -a kapitel-NN -m "Kapitel NN: Titel"`. Danach wird das Kapitel nicht mehr verändert; spätere Fehler behebt ein späteres Kapitel. Ein ganzes Kapitel ansehen: `git diff kapitel-01 kapitel-02` (für Kapitel 0: `git diff basis kapitel-00`).
 - Der Tag `basis` (= `d390d95`, gemeinsamer Stand mit dem Handbau-Repo) wird in Kapitel 0, Schritt 1 angelegt.
-- **Push** nach `origin` (GitHub) nur auf ausdrücklichen Wunsch, dann mit Tags: `git push origin main --follow-tags`.
+- **Push** nach `origin` (GitHub) macht der User, mit Tags: `git push origin main --follow-tags`; einen Kapitel-Branch: `git push -u origin kapitel/NN-kurzname`.
 - Nie committen: `.env`, `.venv/`, `logs/`, `__pycache__/`, Inhalt von `arbeitsbereich/`.
 
 ## 7. Regeln für den Agenten, den wir bauen
@@ -144,7 +145,7 @@ Auf jede `assistant`-Nachricht mit `tool_calls` folgt für **jede** `tool_call_i
 
 ## 8. Technischer Stand und Befehle
 
-- Python 3.12.7, virtuelle Umgebung `.venv/` (existiert – nicht neu anlegen), gepinnte Abhängigkeiten in `requirements.txt`.
+- Python 3.14.3 (3.12 ist nicht installiert; das Handbau-Repo nutzt 3.10), virtuelle Umgebung `.venv/` im Projektordner (existiert – nicht neu anlegen), gepinnte Abhängigkeiten in `requirements.txt`.
 - API: NVIDIA NIM (`https://integrate.api.nvidia.com/v1`), OpenAI-kompatibel, über das `openai`-SDK. Schlüssel `NVIDIA_API_KEY` in `.env` – den liest nur das Programm (`load_dotenv()`), nie Claude; nie ausgeben oder committen.
 - Modelle (`config.py`): Kopf und Arbeiter beide `nvidia/nemotron-3.5-lightning-30b-a3b`; Denken beim Kopf an, beim Arbeiter aus; `/denken` schaltet nur den Kopf um. Kandidat für einen schnelleren Arbeiter: `nvidia/nemotron-3.5-bolt-e4b`.
 - **NVIDIA-spezifisch** (kein OpenAI-Standard): `extra_body={"chat_template_kwargs": {"enable_thinking": …}}` und `delta.reasoning_content`. Provider-Spezifisches bleibt in `config.py` und der Klasse `LLM`; andere Module sprechen die API nur über `LLM` an.
