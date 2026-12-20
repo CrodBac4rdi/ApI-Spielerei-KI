@@ -1,4 +1,4 @@
 .env
 .venv/
-__pycahce__/
+__pycache__/
 *.jsonl
