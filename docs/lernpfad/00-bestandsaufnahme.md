@@ -1,0 +1,83 @@
+# Kapitel 0: Bestandsaufnahme
+
+## 1. Ziel
+
+Danach verhält sich der Agent **genauso wie vorher**, aber jede Datei ist ausführlich kommentiert, Git ist aufgeräumt, und die Doku-Struktur steht. Du kannst jede Datei mit eigenen Worten erklären und weißt, welche Schwachstellen in Kapitel 1 behoben werden.
+
+Du lernst dabei: wie der bestehende Agent intern zusammenhängt, und mit Git Branch, Tag und Merge.
+
+## 2. Voraussetzungen
+
+- Ein Chat-Programm im Terminal, das den Verlauf als Liste von Nachrichten (`role` + `content`) hält und an ein OpenAI-kompatibles Modell schickt.
+- Eine Schleife, die Tool-Aufrufe des Modells ausführt und die Ergebnisse als `role: "tool"` mit `tool_call_id` an den Verlauf hängt.
+- Ein Tool, das Aufgaben an ein zweites Modell (den „Arbeiter“) weitergibt.
+- Referenzstand: Tag `basis` (= Commit `d390d95`, gemeinsamer Stand mit dem Handbau-Repo).
+
+## 3. Konzepte
+
+- **Python:** Klassen und `self`, Funktionen als Werte, `**kwargs`, Context Manager (`with`), Iteration über einen Stream → Details in `docs/python-grundlagen.md`.
+- **Agent/API:** Nachrichten-Rollen, Tool-Beschreibung als JSON Schema, Agent-Loop, Stream-Chunks, Log als JSONL.
+- **Git:** Branch, Tag, Merge mit `--no-ff`; gezieltes Stagen; Dateien mit `git rm --cached` aus Git nehmen, ohne sie zu löschen.
+
+## 4. Schritte
+
+- [x] **Schritt 1 – Kapitel starten:** Tag `basis` auf `d390d95` setzen, Branch `kapitel/00-bestandsaufnahme` anlegen, diese Kapiteldatei committen.
+- [ ] **Schritt 2 – Git aufräumen:** `.gitignore` um `logs/` und `arbeitsbereich/` ergänzen, `requirements.txt` auf UTF-8 umstellen. (Tippfehler in `.gitignore` und `__pycache__` aus Git nehmen: schon erledigt in `ce19819`.)
+- [ ] **Schritt 3 – Selbsteinschätzung:** jede Datei mit eigenen Worten erklären, Wissensstand festhalten (ohne Code).
+- [ ] **Schritt 4 – `config.py`, `logger.py`, `modelle.py` kommentieren** (Konzept: `with`).
+- [ ] **Schritt 5 – `tools.py` kommentieren** (Konzept: Funktionen als Werte; Tool-Schema).
+- [ ] **Schritt 6 – `llm.py` Teil 1: Klasse `LLM`, `__init__`, `frage()`** (Konzept: Klassen/`self`; Rollen).
+- [ ] **Schritt 7 – `llm.py` Teil 2: `_stream_ausgeben`** (Konzept: Iteration über einen Stream; Chunks).
+- [ ] **Schritt 8 – `llm.py` Teil 3: `chat_mit_tools`** (Konzept: `**kwargs`; Agent-Loop, `tool_call_id`).
+- [ ] **Schritt 9 – `chat_loop.py` kommentieren** (Eingabeschleife, Slash-Befehle, Verlauf).
+- [ ] **Schritt 10 – Rückblick auf die 8 bisherigen Commits** (`git log`, `git show`).
+- [ ] **Schritt 11 – Doku:** README, Architektur, Glossar, ADRs, Nachbau-Prompt.
+- [ ] **Schritt 12 – Abschluss:** Merksätze, Kontrollfragen, Transfer-Übung; Merge und Tag `kapitel-00`.
+
+In Kapitel 0 wird **kein Verhalten geändert**. Gefundene Schwachstellen werden nur mit `# BAUSTELLE (Kapitel 1): …` markiert.
+
+### Schritt 1 – Kapitel starten
+
+*Aufgabe:* Den gemeinsamen Ausgangspunkt mit dem Handbau-Repo als Tag festhalten und für das Kapitel einen eigenen Branch anlegen.
+
+*Problem vorher:* Ohne Lesezeichen muss man sich die Commit-Nummer `d390d95` merken. Und ohne Branch landet halbfertige Arbeit direkt auf `main`.
+
+*Befehle:*
+```powershell
+git tag -a basis d390d95 -m "Gemeinsamer Stand mit dem Handbau-Repo"
+git switch -c kapitel/00-bestandsaufnahme
+git add CLAUDE.md docs/lernpfad/README.md docs/lernpfad/00-bestandsaufnahme.md
+git status
+git diff --staged --stat
+git commit -m "Kapitel 0 planen" -m "Kapiteldatei mit Ziel und Checkliste anlegen, Status auf in Arbeit."
+```
+
+*Prüfen:* `git tag` zeigt `basis`. `git branch --show-current` zeigt `kapitel/00-bestandsaufnahme`. `git log --oneline -1` zeigt den neuen Commit.
+
+*Typische Fehler:*
+- `fatal: tag 'basis' already exists` → Der Tag ist schon da. Mit `git show basis` prüfen, ob er auf `d390d95` zeigt.
+- `git switch -c` meldet, dass lokale Änderungen überschrieben würden → Das passiert hier nicht: Nicht committete Änderungen wandern beim Anlegen eines neuen Branches einfach mit.
+
+## 5. Ausprobieren
+
+*(folgt am Kapitelende)*
+
+## 6. Merksätze
+
+*(folgt am Kapitelende)*
+
+## 7. Kontrollfragen
+
+*(folgt am Kapitelende)*
+
+## 8. Transfer-Übung
+
+*(folgt am Kapitelende)*
+
+## 9. Entscheidungen
+
+*(folgt in Schritt 11)*
+
+## 10. Weiterführend
+
+*(folgt am Kapitelende)*

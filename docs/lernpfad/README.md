@@ -4,7 +4,7 @@ Das ist die **einzige Stelle**, an der der Fortschritt steht. Claude aktualisier
 
 ## Aktueller Stand
 
-Kapitel 0 ist noch nicht begonnen. Nächster Schritt: den Plan für Kapitel 0 im Chat vorstellen.
+Kapitel 0 (Bestandsaufnahme) ist in Arbeit, Branch `kapitel/00-bestandsaufnahme`, Anleitung: [00-bestandsaufnahme.md](00-bestandsaufnahme.md). Erledigt: Schritt 1 (Tag `basis`, Branch, Kapiteldatei). Nächster Schritt: Schritt 2, Git aufräumen.
 
 ## Fahrplan
 
@@ -12,7 +12,7 @@ Ein Vorschlag: Die Reihenfolge ist flexibel, der User entscheidet. Jedes wackeli
 
 | Nr | Kapitel | Inhalt | Neues Konzept | Status |
 |---|---|---|---|---|
-| 0 | Bestandsaufnahme | Git aufräumen; Selbsteinschätzung, was du schon erklären kannst; bestehenden Code kommentieren, **ohne das Verhalten zu ändern**; Rückblick auf die 8 bisherigen Schritte; README, Architektur, Grundlagen, Glossar, ADRs, Nachbau-Prompt | Klassen/`self`, Funktionen als Werte, `**kwargs`, `with`, Iteration über einen Stream; Git: Branch, Merge, Tag | offen |
+| 0 | Bestandsaufnahme | Git aufräumen; Selbsteinschätzung, was du schon erklären kannst; bestehenden Code kommentieren, **ohne das Verhalten zu ändern**; Rückblick auf die 8 bisherigen Schritte; README, Architektur, Grundlagen, Glossar, ADRs, Nachbau-Prompt | Klassen/`self`, Funktionen als Werte, `**kwargs`, `with`, Iteration über einen Stream; Git: Branch, Merge, Tag | in Arbeit |
 | 1 | Robustheit | Baustellen 3–8; Tool- und API-Fehler gehen ans Modell, Verlaufs-Invariante, Grenze für Tool-Runden, Wiederholen nach Fehlern (Retry), Strg+C bricht nur die laufende Antwort ab, `/tokens` zeigt die Summe der Sitzung | Exceptions (`try`/`except`/`finally`), was beim `import` passiert | offen |
 | 2 | Unter der Haube | denselben Call einmal ohne SDK als rohe HTTP-Anfrage; den Stream als SSE-Zeilen ansehen; Vergleich mit dem SDK | HTTP/REST, JSON, Streaming (SSE) | offen |
 | 3 | Datei-Tools: lesen | lesen (mit Zeilenbereich und Größenlimit), auflisten, suchen in `arbeitsbereich/`, mit Pfadprüfung | `pathlib` | offen |
@@ -41,7 +41,7 @@ Vom User für die Kapitel 0 und 1 freigegeben. In Kapitel 0 werden die Code-Baus
 
 | Nr | Wo | Problem | Kapitel |
 |---|---|---|---|
-| 1 | `.gitignore` | Tippfehler `__pycahce__/`, deshalb sind `__pycache__/*.pyc` eingecheckt (→ `git rm -r --cached __pycache__`). Es fehlen `logs/` und `arbeitsbereich/`. | 0 |
+| 1 | `.gitignore` | ~~Tippfehler `__pycahce__/`, deshalb waren `__pycache__/*.pyc` eingecheckt~~ (vom User behoben in `ce19819`). Es fehlen noch `logs/` und `arbeitsbereich/`. | 0 |
 | 2 | `requirements.txt` | UTF-16 (durch `pip freeze >` in PowerShell), git zeigt keine Diffs → auf UTF-8 umstellen | 0 |
 | 3 | `llm.py`, `chat_mit_tools` | `while True` ohne Grenze für Tool-Runden | 1 |
 | 4 | `llm.py` | Unbekannter Tool-Name, kaputtes JSON, Exception im Tool oder API-Fehler beenden das Programm | 1 |
