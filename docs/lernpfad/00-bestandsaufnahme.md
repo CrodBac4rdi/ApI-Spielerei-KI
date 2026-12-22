@@ -15,7 +15,7 @@ Du lernst dabei: wie der bestehende Agent intern zusammenhängt, und mit Git Bra
 
 ## 3. Konzepte
 
-- **Python:** Klassen und `self`, Funktionen als Werte, `**kwargs`, Context Manager (`with`), Iteration über einen Stream → Details in `docs/python-grundlagen.md`.
+- **Python:** Klassen und `self`, Funktionen als Werte, `**kwargs`, Context Manager (`with`), Iteration über einen Stream.
 - **Agent/API:** Nachrichten-Rollen, Tool-Beschreibung als JSON Schema, Agent-Loop, Stream-Chunks, Log als JSONL.
 - **Git:** Branch, Tag, Merge mit `--no-ff`; gezieltes Stagen; Dateien mit `git rm --cached` aus Git nehmen, ohne sie zu löschen.
 

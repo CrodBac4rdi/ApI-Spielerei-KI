@@ -22,6 +22,12 @@ ARBEITER_DENKT = False
 MAX_TOOL_RUNDEN = 20            # Anfragen pro Eingabe, danach ist Schluss
 MAX_AUSGABE_ZEICHEN = 10_000    # längere Tool-Ergebnisse werden gekürzt
 
+# Datei-Tools: Nur in diesem Ordner darf der Agent arbeiten.
+ARBEITSBEREICH = BASIS / "arbeitsbereich"
+MAX_LESE_ZEILEN = 500           # pro Aufruf von datei_lesen
+MAX_TREFFER = 50                # pro Aufruf von dateien_suchen
+MAX_SUCH_BYTES = 1_000_000      # größere Dateien überspringt die Suche
+
 # Logging
 LOG_PFAD = BASIS / "logs" / "calls.jsonl"
 

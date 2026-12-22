@@ -103,15 +103,17 @@ Auf jede `assistant`-Nachricht mit `tool_calls` folgt für **jede** `tool_call_i
 - API: NVIDIA NIM (`https://integrate.api.nvidia.com/v1`), OpenAI-kompatibel, über das `openai`-SDK. Schlüssel `NVIDIA_API_KEY` in `.env` – den liest nur das Programm (`load_dotenv()`), nie Claude; nie ausgeben oder committen.
 - Modelle (`config.py`): Kopf und Arbeiter beide `nvidia/nemotron-3.5-lightning-30b-a3b`; Denken beim Kopf an, beim Arbeiter aus; `/denken` schaltet nur den Kopf um. Kandidat für einen schnelleren Arbeiter: `nvidia/nemotron-3.5-bolt-e4b`.
 - **NVIDIA-spezifisch** (kein OpenAI-Standard): `extra_body={"chat_template_kwargs": {"enable_thinking": …}}` und `delta.reasoning_content`. Provider-Spezifisches bleibt in `config.py` und der Klasse `LLM`; andere Module sprechen die API nur über `LLM` an.
-- `chat_mit_tools` streamt; mit `stream_options={"include_usage": True}` kommt am Ende ein Chunk ohne `choices`, der `usage` trägt. `frage()` streamt nicht.
-- Pfade in `config.py` immer relativ zu `Path(__file__).parent`, nie zum Arbeitsverzeichnis (heute nur bei `PROMPT_ORDNER` so, `LOG_PFAD` folgt in Kapitel 1).
+- `chat_mit_tools` streamt; mit `stream_options={"include_usage": True}` kommt am Ende ein Chunk ohne `choices`, der `usage` trägt. `frage()` streamt nicht. Es hängt alle neuen Nachrichten selbst an den Verlauf an; bei Abbruch oder Fehler setzt `chat_loop.beantworten` ihn zurück.
+- Pfade in `config.py` immer relativ zu `BASIS` (Projektordner), nie zum Arbeitsverzeichnis.
 - Einstellungen gehören in `config.py`, Prompts nach `prompts/` – nicht in den Code.
 
 | Datei | Rolle |
 |---|---|
-| `chat_loop.py` | Terminal-Oberfläche: Eingabe, Slash-Befehle (`/exit`, `/verlauf`, `/denken`), hält den Verlauf |
+| `chat_loop.py` | Terminal-Oberfläche: Eingabe, Slash-Befehle (`/exit`, `/verlauf`, `/denken`, `/tokens`, `/hilfe`), hält den Verlauf |
 | `llm.py` | Klasse `LLM`: API-Calls, Streaming, Agent-Loop mit Tool Calls (`chat_mit_tools`), Einzelfrage (`frage`) |
 | `tools.py` | Tool-Funktionen und ihre JSON-Schema-Beschreibungen; `frage_arbeiter` delegiert an das Arbeiter-Modell |
+| `datei_tools.py` | Dateien lesen, auflisten, suchen; `pfad_pruefen()` sichert jeden Zugriff |
+| `tests/` | Tests mit nachgebautem Modell und Angriffspfaden |
 | `config.py` | zentrale Einstellungen, `lade_prompt()` |
 | `prompts/*.md` | Systemprompts (`kopf`, `arbeiter`) |
 | `logger.py` | schreibt jeden Call als JSON-Zeile nach `logs/calls.jsonl` |
@@ -128,7 +130,7 @@ python chat_loop.py
 - Immer `PYTHONUTF8=1` setzen: In Pipes schreibt Python unter Windows sonst cp1252 und bricht bei `→` oder Emojis ab.
 - Smoke-Test ohne API-Call: `PYTHONUTF8=1 .venv/Scripts/python.exe -c "import chat_loop"`. Mit echtem Call (sparsam, Rate-Limits): `printf 'Wie spät ist es?\n/exit\n' | PYTHONUTF8=1 .venv/Scripts/python.exe chat_loop.py`. `chat_loop.py` nie ohne Eingabe-Pipe starten – es wartet sonst auf `input()`.
 - `requirements.txt` nie per `pip freeze >` in Windows PowerShell 5.1 schreiben – das erzeugt UTF-16 (so ist die heutige Datei entstanden).
-- Ab Kapitel 4: `PYTHONUTF8=1 .venv/Scripts/python.exe -m pytest`.
+- Tests ohne API-Calls: `PYTHONUTF8=1 .venv/Scripts/python.exe -m unittest`.
 
 ## 9. Konventionen
 

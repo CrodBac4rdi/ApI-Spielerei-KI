@@ -7,6 +7,7 @@ from datetime import datetime
 from functools import cache
 
 import config
+from datei_tools import datei_lesen, dateien_auflisten, dateien_suchen
 from llm import LLM
 
 
@@ -35,6 +36,9 @@ FUNKTIONEN = {
     "uhrzeit": uhrzeit,
     "addieren": addieren,
     "frage_arbeiter": frage_arbeiter,
+    "datei_lesen": datei_lesen,
+    "dateien_auflisten": dateien_auflisten,
+    "dateien_suchen": dateien_suchen,
 }
 
 
@@ -78,6 +82,51 @@ TOOLS = [
                     },
                 },
                 "required": ["aufgabe"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "datei_lesen",
+            "description": "Liest eine Textdatei aus dem Arbeitsbereich, mit Zeilennummern.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "pfad": {"type": "string", "description": "Relativer Pfad, z. B. notizen/todo.md"},
+                    "ab_zeile": {"type": "integer", "description": "Erste Zeile, Standard 1"},
+                    "anzahl": {"type": "integer", "description": "Wie viele Zeilen, Standard 200"},
+                },
+                "required": ["pfad"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "dateien_auflisten",
+            "description": "Listet Dateien und Unterordner eines Ordners im Arbeitsbereich auf.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "pfad": {"type": "string", "description": "Relativer Ordner, Standard ist der ganze Arbeitsbereich"},
+                },
+                "required": [],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "dateien_suchen",
+            "description": "Sucht einen Text in allen Dateien des Arbeitsbereichs. Groß- und Kleinschreibung ist egal.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "text": {"type": "string", "description": "Gesuchter Text"},
+                    "pfad": {"type": "string", "description": "Nur in diesem Ordner suchen"},
+                },
+                "required": ["text"],
             },
         },
     },
