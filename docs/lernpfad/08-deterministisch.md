@@ -17,13 +17,15 @@ Der Agent entscheidet weiter selbst, Schritt für Schritt. Aber der Code gibt vo
 | Modell antwortet aus dem Kopf | Tool-Pflicht, freier Text wird in Phase 1 nicht angezeigt | `llm.py`, `chat_mit_tools` |
 | Erfundene Parameter, falsche Typen | Prüfung gegen das Schema mit genauer Fehlermeldung | `pruefung.py` |
 | Gleicher Aufruf doppelt | wird nicht noch einmal ausgeführt | `gelungen` in `chat_mit_tools` |
-| Tool-Pflicht verführt zu Endlosrunden | aufgebrauchte Tools verschwinden aus der Auswahl (`MAX_ERFOLGE`) | `config.py` |
+| Tool-Pflicht verführt zu Endlosrunden | Obergrenze pro Tool und Eingabe (`MAX_ERFOLGE`), weitere Aufrufe lehnt der Code ab | `config.py` |
 | Modell dreht sich im Fehler | nach 3 Fehlern in Folge muss es antworten | `MAX_FEHLER_IN_FOLGE` |
 | Modell umgeht ein Nein | eine Ablehnung beendet die Arbeit sofort | `chat_mit_tools` |
 | Antwort behauptet etwas Falsches | Zeile `[Ausgeführt: ...]` kommt vom Code | `protokoll` |
 | Gleiche Frage, anderer Ablauf | `temperature=0` und fester `seed` | `config.py` |
 
 > **Stolperstein:** Tool-Pflicht allein machte es schlechter. Das Modell rief bis zu neunmal den Arbeiter auf, statt aufzuhören. Erst die Obergrenze pro Tool und ein klares „nicht_moeglich" haben das behoben.
+
+> **Stolperstein:** Aufgebrauchte Tools aus der Auswahl zu nehmen war eine schlechte Idee. Das Modell hielt `uhrzeit` dann für erfunden und holte die Zeit noch einmal über die Shell. Tools bleiben deshalb sichtbar, der Code sagt nur Nein.
 
 ## Grenzen
 

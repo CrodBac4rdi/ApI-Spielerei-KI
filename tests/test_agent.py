@@ -114,14 +114,12 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(verlauf[2]["content"], "2")
         self.assertIn("schon gelungen", verlauf[4]["content"])
 
-    def test_aufgebrauchtes_tool_verschwindet(self, _):
-        llm, _ = baue(tools(("plus", '{"a": 1, "b": 1}')), FERTIG, text("zwei"))
-        with patch.object(config, "MAX_ERFOLGE", {"plus": 1}), \
-                patch.object(llm.client, "create", wraps=llm.client.create) as create:
-            llm.chat_mit_tools([{"role": "user", "content": "x"}], TOOLS, FUNKTIONEN, lambda n, a: None)
-        angebot = [[t["function"]["name"] for t in c.kwargs["tools"]] for c in create.call_args_list]
-        self.assertIn("plus", angebot[0])
-        self.assertNotIn("plus", angebot[1])
+    def test_obergrenze_pro_tool(self, _):
+        with patch.object(config, "MAX_ERFOLGE", {"plus": 1}):
+            _, verlauf, _ = self.starte(
+                tools(("plus", '{"a": 1, "b": 1}')), tools(("plus", '{"a": 2, "b": 2}')), FERTIG, text("zwei"))
+        self.assertEqual(verlauf[2]["content"], "2")
+        self.assertIn("genug Ergebnisse", verlauf[4]["content"])
 
     def test_ablehnung_beendet_sofort(self, _):
         verlauf = [{"role": "user", "content": "x"}]

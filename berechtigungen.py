@@ -3,6 +3,7 @@
 Jedes Tool braucht einen Eintrag in RECHTE. Was dort fehlt, ist verboten.
 """
 from datei_tools import vorschau_bearbeiten, vorschau_schreiben
+from shell_tool import vorschau_shell
 
 FREI = "frei"        # läuft ohne Rückfrage
 FRAGEN = "fragen"    # läuft erst nach einem "j" im Terminal
@@ -16,12 +17,14 @@ RECHTE = {
     "dateien_suchen": FREI,
     "datei_schreiben": FRAGEN,
     "datei_bearbeiten": FRAGEN,
+    "shell_ausfuehren": FRAGEN,  # muss immer FRAGEN bleiben, siehe shell_tool.py
 }
 
 # Zeigt, was ein Tool tun wird, ohne es zu tun.
 VORSCHAU = {
     "datei_schreiben": vorschau_schreiben,
     "datei_bearbeiten": vorschau_bearbeiten,
+    "shell_ausfuehren": vorschau_shell,
 }
 
 

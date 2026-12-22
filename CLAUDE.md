@@ -116,6 +116,7 @@ Auf jede `assistant`-Nachricht mit `tool_calls` folgt für **jede** `tool_call_i
 | `llm.py` | Klasse `LLM`: API-Calls, Streaming, Agent-Loop mit Tool Calls (`chat_mit_tools`), Einzelfrage (`frage`) |
 | `tools.py` | Tool-Funktionen und ihre JSON-Schema-Beschreibungen; `frage_arbeiter` delegiert an das Arbeiter-Modell |
 | `datei_tools.py` | Dateien lesen, suchen, schreiben, bearbeiten; `pfad_pruefen()` sichert jeden Zugriff |
+| `shell_tool.py` | PowerShell-Befehl mit Timeout und gefilterter Umgebung; in `RECHTE` immer `FRAGEN` |
 | `pruefung.py` | Argumente gegen das Tool-Schema prüfen |
 | `evals.py` | misst Tool-Wahl und gleichen Ablauf mit dem echten Modell; nach Änderungen an Prompt, Modell oder Tools laufen lassen (höchstens 4 Aufgaben pro Aufruf, sonst Rate-Limit) |
 | `berechtigungen.py` | `RECHTE` je Tool und `freigeben()`; jedes neue Tool braucht dort einen Eintrag |

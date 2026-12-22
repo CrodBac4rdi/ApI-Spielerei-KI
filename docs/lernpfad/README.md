@@ -4,7 +4,7 @@ Das ist die **einzige Stelle**, an der der Fortschritt steht. Claude aktualisier
 
 ## Aktueller Stand
 
-Fertig in `main`: Kapitel 0, 1 und 3 (Tag `kapitel-01`), 6 und 7 ([07-dateien-schreiben.md](07-dateien-schreiben.md)) und enge Leitplanken samt Evals ([08-deterministisch.md](08-deterministisch.md); Tags `kapitel-07`, `kapitel-08`). Entschieden: immer Agent, kein Router-Modus. Nächster Schritt: Shell-Tool.
+Fertig in `main`: Kapitel 0, 1 und 3 (Tag `kapitel-01`), 6 und 7 ([07-dateien-schreiben.md](07-dateien-schreiben.md)) und enge Leitplanken samt Evals ([08-deterministisch.md](08-deterministisch.md); Tags `kapitel-07`, `kapitel-08`). Entschieden: immer Agent, kein Router-Modus. Ebenfalls fertig: Shell-Tool ([09-shell.md](09-shell.md), Tag `kapitel-09`). Nächster Schritt: Kontext-Management. Die Kapiteldateien zählen fortlaufend, die Nummern im Fahrplan unten sind die ursprünglichen.
 
 ## Fahrplan
 
@@ -20,7 +20,7 @@ Ein Vorschlag: Die Reihenfolge ist flexibel, der User entscheidet. Jedes wackeli
 | 5 | Kern, Oberfläche, Headless | Agent-Kern ohne `print`; zweiter Einstieg `-p "Frage" [--json]` nach dem Vorbild von `claude -p`. **Ab hier kann Claude Code deinen Agenten per Kommandozeile aufrufen.** | Callback, danach Generator (`yield`) | offen |
 | 6 | Berechtigungen | eine zentrale Prüfung vor jedem Tool-Aufruf; Modi „fragen", „bearbeiten erlaubt", „nur lesen"; Allow- und Deny-Regeln; „für diese Sitzung erlauben"; Ablehnung geht als Tool-Ergebnis zurück | – | fertig (Tag `kapitel-07`); Modi und „immer erlauben" offen |
 | 7 | Datei-Tools: schreiben | schreiben; bearbeiten per **exakter Ersetzung** (der alte Text muss genau einmal vorkommen, die Datei muss vorher gelesen sein); Diff in der Bestätigung | `difflib` | fertig (Tag `kapitel-07`) |
-| 8 | Shell-Tool | Befehle ausführen mit Bestätigung, Timeout, gekürzter Ausgabe, gefilterter Umgebung; der Systemprompt kennt Betriebssystem, Shell, Ordner und Datum | `subprocess` | offen |
+| 8 | Shell-Tool | Befehle ausführen mit Bestätigung, Timeout, gekürzter Ausgabe, gefilterter Umgebung; der Systemprompt kennt Betriebssystem, Shell, Ordner und Datum | `subprocess` | fertig (Tag `kapitel-09`) |
 | 9 | Tool-Registry | `@tool` erzeugt das JSON-Schema aus Signatur, Type Hints und Docstring. Erst jetzt, weil es dann viele Tools gibt | Closure → Decorator, `inspect` | offen |
 | 10 | Kontext-Management | Tokens im Verhältnis zum Kontextfenster, Ausgaben kürzen, alten Verlauf zusammenfassen (wie `/compact` in Claude Code), `/clear` | – | offen |
 | 11 | Sitzungen & Gedächtnis | Verlauf speichern und laden; Projekt-Gedächtnisdatei (wie CLAUDE.md) | JSON-Dateien lesen und schreiben | offen |

@@ -1,4 +1,5 @@
 """Zentrale Einstellungen. Alles, was man mal ändern will, steht hier."""
+from datetime import date
 from pathlib import Path
 
 # Ordner, in dem diese Datei liegt. Alle Pfade hängen daran, damit das Programm
@@ -25,8 +26,8 @@ TEMPERATUR = 0
 SEED = 42
 
 # Grenzen für den Agenten
-# So oft darf ein Tool pro Eingabe gelingen. Danach verschwindet es aus der
-# Auswahl. Ohne Eintrag gilt nur MAX_TOOL_RUNDEN.
+# So oft darf ein Tool pro Eingabe gelingen. Weitere Aufrufe lehnt der Code
+# ab. Ohne Eintrag gilt nur MAX_TOOL_RUNDEN.
 MAX_ERFOLGE = {"uhrzeit": 1, "frage_arbeiter": 3}
 MAX_FEHLER_IN_FOLGE = 3         # danach muss der Agent antworten
 MAX_TOOL_RUNDEN = 20            # Anfragen pro Eingabe, danach ist Schluss
@@ -39,6 +40,10 @@ MAX_TREFFER = 50                # pro Aufruf von dateien_suchen
 MAX_SUCH_BYTES = 1_000_000      # größere Dateien überspringt die Suche
 MAX_SCHREIB_ZEICHEN = 100_000
 
+# Shell-Tool
+SHELL_TIMEOUT_S = 60
+MAX_SHELL_BYTES = 8_000         # längere Ausgaben: nur Anfang und Ende
+
 # Logging
 LOG_PFAD = BASIS / "logs" / "calls.jsonl"
 
@@ -49,3 +54,13 @@ PROMPT_ORDNER = BASIS / "prompts"
 def lade_prompt(name):
     """Liest prompts/<name>.md und gibt den Text zurück."""
     return (PROMPT_ORDNER / f"{name}.md").read_text(encoding="utf-8").strip()
+
+
+def systemprompt():
+    """Prompt des Kopfs plus Angaben zur Umgebung.
+
+    Ohne sie schlägt das Modell Linux-Befehle vor und rät beim Datum.
+    """
+    umgebung = (f"Umgebung: Windows, PowerShell 5.1, Arbeitsordner {ARBEITSBEREICH}, "
+                f"heute ist der {date.today():%d.%m.%Y}.")
+    return f"{lade_prompt('kopf')}\n\n{umgebung}"
