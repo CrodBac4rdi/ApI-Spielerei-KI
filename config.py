@@ -44,6 +44,9 @@ MAX_SCHREIB_ZEICHEN = 100_000
 SHELL_TIMEOUT_S = 60
 MAX_SHELL_BYTES = 8_000         # längere Ausgaben: nur Anfang und Ende
 
+# Weboberfläche
+WEB_PORT = 8765                 # http://127.0.0.1:8765, nur von diesem Rechner erreichbar
+
 # Logging
 LOG_PFAD = BASIS / "logs" / "calls.jsonl"
 

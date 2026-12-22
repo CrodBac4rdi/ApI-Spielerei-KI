@@ -31,30 +31,33 @@ def befehl_ausfuehren(eingabe, kopf, nachrichten):
 
 
 def aufraeumen(nachrichten, stand):
-    """Bringt den Verlauf nach einem Abbruch in Ordnung.
+    """Bringt den Verlauf nach einem Abbruch in Ordnung. True = Eingabe verworfen.
 
     Liefen schon Tools, bleiben sie im Verlauf: Vielleicht wurde eine Datei
     geändert, und das Modell muss davon wissen. Sonst wird die Eingabe verworfen.
     """
     if len(nachrichten) > stand + 1:
         nachrichten.append({"role": "assistant", "content": "[Antwort abgebrochen]"})
-    else:
-        del nachrichten[stand:]
+        return False
+    del nachrichten[stand:]
+    return True
 
 
-def beantworten(eingabe, kopf, nachrichten):
-    """Schickt eine Eingabe an den Kopf. Geht etwas schief, bleibt der Verlauf gültig."""
+def beantworten(eingabe, kopf, nachrichten, freigabe=None):
+    """Schickt eine Eingabe an den Kopf. Geht etwas schief, bleibt der Verlauf gültig.
+
+    freigabe: ersetzt die Rückfrage im Terminal, benutzt von der Website.
+    """
     # Das Modell hat kein Gedächtnis: Es kennt nur, was in `nachrichten` steht.
     stand = len(nachrichten)
     nachrichten.append({"role": "user", "content": eingabe})
     try:
-        kopf.chat_mit_tools(nachrichten, TOOLS, FUNKTIONEN, freigeben)
+        kopf.chat_mit_tools(nachrichten, TOOLS, FUNKTIONEN, freigabe or freigeben)
     except KeyboardInterrupt:
-        aufraeumen(nachrichten, stand)
-        print("\n[Abgebrochen]")
+        kopf.melden("abgebrochen", verworfen=aufraeumen(nachrichten, stand))
     except Exception as fehler:
-        aufraeumen(nachrichten, stand)
-        print(f"\n[Fehler: {type(fehler).__name__}: {fehler}]")
+        kopf.melden("fehler", verworfen=aufraeumen(nachrichten, stand),
+                    text=f"{type(fehler).__name__}: {fehler}")
 
 
 def main():

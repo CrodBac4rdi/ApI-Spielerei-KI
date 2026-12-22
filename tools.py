@@ -31,7 +31,6 @@ def addieren(a, b):
 
 
 def frage_arbeiter(aufgabe):
-    print(f"[Arbeiter] {aufgabe}")
     return hole_arbeiter().frage(aufgabe, system=config.lade_prompt("arbeiter"))
 
 

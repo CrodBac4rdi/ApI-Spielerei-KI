@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#cbd4c8">
+<title>Agent</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-tab="chat">
+<header>
+  <nav aria-label="Ansicht">
+    <a href="#chat" id="tab-chat">Chat</a>
+    <a href="#visualisierung" id="tab-visualisierung">Visualisierung</a>
+  </nav>
+  <p id="status" role="status">Verbinde …</p>
+  <p id="tokens" title="Tokens dieser Sitzung, seit dem Start des Servers"></p>
+  <label class="schalter"><input type="checkbox" id="denken"> Denken</label>
+  <button id="neu" type="button">Neuer Chat</button>
+</header>
+
+<main>
+  <section id="chat" aria-label="Chat">
+    <div id="verlauf">
+      <div id="leer">
+        <h1>Womit soll der Agent anfangen?</h1>
+        <p>Er rechnet, liest und ändert Dateien in <code>arbeitsbereich/</code> und führt Befehle aus. Vor jeder Änderung fragt er dich.</p>
+        <ul id="beispiele"></ul>
+      </div>
+    </div>
+    <form id="eingabe">
+      <label for="text" class="nur-vorlesen">Nachricht</label>
+      <textarea id="text" name="text" rows="1" placeholder="Nachricht an den Agenten …" autocomplete="off"></textarea>
+      <button id="senden" type="submit">Senden</button>
+      <button id="stopp" type="button" hidden>Stopp</button>
+      <p id="meldung" role="alert"></p>
+    </form>
+  </section>
+
+  <section id="visualisierung" aria-label="Visualisierung">
+    <div id="pult">
+      <button id="einklappen" type="button" aria-expanded="true">Chat einklappen</button>
+      <div class="scroll"><svg id="plan" viewBox="0 0 1020 372" role="group" aria-label="Weg einer Nachricht durch den Agenten"></svg></div>
+      <p id="hinweis" hidden></p>
+    </div>
+    <div id="fahrt">
+      <div id="bedienung">
+        <button id="zurueck" type="button">Zurück</button>
+        <button id="abspielen" type="button">Abspielen</button>
+        <button id="weiter" type="button">Weiter</button>
+        <label>Nachricht <select id="laeufe"></select></label>
+        <button id="live" type="button" aria-pressed="true">Live folgen</button>
+      </div>
+      <ol id="schritte" class="scroll"></ol>
+    </div>
+    <div id="lupe">
+      <article id="station" aria-live="off"></article>
+      <figure id="quelltext">
+        <figcaption></figcaption>
+        <div id="aufruf" hidden><p id="aufruf-text"></p><select id="aufrufe" aria-label="Aufruf wählen"></select></div>
+        <pre id="code" tabindex="0"></pre>
+        <section id="variablen" aria-label="Variablen" hidden></section>
+      </figure>
+    </div>
+    <section id="tools"><h2>Tools</h2><table><thead><tr><th>Tool</th><th>Was es tut</th><th>Freigabe</th></tr></thead><tbody></tbody></table></section>
+    <section id="dateien"><h2>Alle Dateien</h2><p id="offen"></p><div id="dateiliste"></div></section>
+  </section>
+</main>
+<div id="wertblase" role="tooltip" hidden></div>
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>
