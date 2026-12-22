@@ -5,3 +5,6 @@ __pycache__/
 
 # Arbeitsordner des Agenten (ab Kapitel 3): Inhalt ist nur Spielmaterial
 arbeitsbereich/
+
+# Persönliche Editor-Einstellungen
+.vscode/
