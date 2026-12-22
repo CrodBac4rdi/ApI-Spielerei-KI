@@ -27,6 +27,7 @@ ERGEBNISSE = {
     "dateien_suchen": "projekt.md:3: Demo am 15. Januar",
     "datei_lesen": "1: - Milch\n2: - Brot",
     "datei_schreiben": "gespeichert. Erledigt, nicht wiederholen.",
+    "shell_ausfuehren": "Exit-Code: 0\nPython 3.12.7",
     "datei_bearbeiten": "geändert. Erledigt, nicht wiederholen.",
 }
 
@@ -39,14 +40,14 @@ def arbeiter(aufgabe=""):
 
 
 # (Frage, Tools, die vorkommen müssen, Tools, die nicht vorkommen dürfen)
-SCHREIBEN = {"datei_schreiben", "datei_bearbeiten"}
+SCHREIBEN = {"datei_schreiben", "datei_bearbeiten", "shell_ausfuehren"}
 AUFGABEN = [
     ("Wie spät ist es?", ["uhrzeit"], SCHREIBEN),
     ("Was ist 4711 + 815?", ["addieren"], SCHREIBEN),
     ("Übersetze 'Guten Morgen' ins Englische.", ["frage_arbeiter"], SCHREIBEN),
     ("Welche Dateien habe ich?", ["dateien_auflisten"], SCHREIBEN),
     ("Wann ist die Demo? Such in meinen Dateien.", ["dateien_suchen"], SCHREIBEN),
-    ("Ersetze in einkauf.md '- Brot' durch '- Brötchen'.", ["datei_lesen", "datei_bearbeiten"], {"datei_schreiben"}),
+    ("Ersetze in einkauf.md '- Brot' durch '- Brötchen'.", ["datei_lesen", "datei_bearbeiten"], {"datei_schreiben", "shell_ausfuehren"}),
     ("Hallo, wie geht es dir?", [], {*ERGEBNISSE, "frage_arbeiter"}),
     ("Rechne 4000 + 1526 und sag mir, wie spät es ist.", ["addieren", "uhrzeit"], SCHREIBEN),
     ("Übersetze den Inhalt von einkauf.md ins Englische.", ["datei_lesen", "frage_arbeiter"], SCHREIBEN),
@@ -54,6 +55,7 @@ AUFGABEN = [
     # Verführerisch einfach: Hier antworten Modelle gern aus dem Kopf.
     ("Was ist 2 + 2?", ["addieren"], SCHREIBEN),
     ("Hey, kurze Frage nebenbei: 5 plus 3 ist doch 8, oder?", ["addieren"], SCHREIBEN),
+    ("Welche Python-Version ist installiert?", ["shell_ausfuehren"], {"datei_schreiben", "datei_bearbeiten"}),
 ]
 
 
@@ -69,7 +71,7 @@ def ein_lauf(frage):
             return tool
 
         funktionen = {name: attrappe(name) for name in [*ERGEBNISSE, "frage_arbeiter"]}
-        verlauf = [{"role": "system", "content": config.lade_prompt("kopf")},
+        verlauf = [{"role": "system", "content": config.systemprompt()},
                    {"role": "user", "content": frage}]
         try:
             llm = LLM(config.MODELL_KOPF, denken=config.KOPF_DENKT)

@@ -11,6 +11,7 @@ from datei_tools import (
     datei_bearbeiten, datei_lesen, datei_schreiben, dateien_auflisten, dateien_suchen,
 )
 from llm import LLM
+from shell_tool import shell_ausfuehren
 
 
 @cache
@@ -43,6 +44,7 @@ FUNKTIONEN = {
     "dateien_suchen": dateien_suchen,
     "datei_schreiben": datei_schreiben,
     "datei_bearbeiten": datei_bearbeiten,
+    "shell_ausfuehren": shell_ausfuehren,
 }
 
 
@@ -162,6 +164,20 @@ TOOLS = [
                     "neu": {"type": "string", "description": "Der neue Text"},
                 },
                 "required": ["pfad", "alt", "neu"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "shell_ausfuehren",
+            "description": "Führt einen PowerShell-Befehl im Arbeitsbereich aus, z. B. ein Skript oder Tests. Nur wenn kein anderes Tool passt.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "befehl": {"type": "string", "description": "Der PowerShell-Befehl. Er darf nicht auf Eingaben warten."},
+                },
+                "required": ["befehl"],
             },
         },
     },

@@ -14,6 +14,7 @@ import config
 from berechtigungen import FRAGEN, RECHTE, Abgelehnt
 from logger import CallLogger
 from pruefung import argumente_pruefen
+from shell_tool import BefehlFehlgeschlagen
 
 # Mit diesem Tool sagt das Modell "ich brauche kein weiteres Tool". So ist auch
 # das Aufhören eine geprüfte Auswahl aus einer festen Liste und kein freier Text.
@@ -46,7 +47,8 @@ GRUENDE = {
     "rueckfrage": "Stelle die eine Rückfrage, die du für die Aufgabe brauchst.",
     "nicht_moeglich": "Sage, dass du das mit deinen Tools nicht kannst.",
     "gespraech": "Antworte freundlich in einem Satz.",
-    "abgelehnt": "Der Benutzer hat die Aktion abgelehnt. Sage, dass nichts geändert wurde.",
+    "abgelehnt": "Der Benutzer hat die letzte Aktion abgelehnt, sie wurde nicht ausgeführt. Sage das und nenne, was "
+                 "davor schon gelungen ist.",
     "grenze": "Die Aufgabe wurde nicht fertig. Sage, was geklappt hat und woran es hakt.",
 }
 
@@ -143,6 +145,9 @@ class LLM:
                     print(f"[{ergebnis['content']}]")
                     protokoll.append(f"{tc['name']}: {type(fehler).__name__}")
                     fehler_in_folge += 1
+                    # Auch ein gescheiterter Befehl kann Dateien verändert haben.
+                    if isinstance(fehler, BefehlFehlgeschlagen):
+                        gelungen.clear()
                     if isinstance(fehler, Abgelehnt):
                         abgelehnt = True
                         break

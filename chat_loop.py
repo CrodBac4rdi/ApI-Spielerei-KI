@@ -63,7 +63,7 @@ def main():
     except RuntimeError as fehler:
         print(fehler)
         return
-    nachrichten = [{"role": "system", "content": config.lade_prompt("kopf")}]
+    nachrichten = [{"role": "system", "content": config.systemprompt()}]
     print("Bereit. /hilfe zeigt alle Befehle.")
 
     while True:
