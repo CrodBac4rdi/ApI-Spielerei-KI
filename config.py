@@ -26,8 +26,8 @@ TEMPERATUR = 0
 SEED = 42
 
 # Grenzen für den Agenten
-# So oft darf ein Tool pro Eingabe gelingen. Danach verschwindet es aus der
-# Auswahl. Ohne Eintrag gilt nur MAX_TOOL_RUNDEN.
+# So oft darf ein Tool pro Eingabe gelingen. Weitere Aufrufe lehnt der Code
+# ab. Ohne Eintrag gilt nur MAX_TOOL_RUNDEN.
 MAX_ERFOLGE = {"uhrzeit": 1, "frage_arbeiter": 3}
 MAX_FEHLER_IN_FOLGE = 3         # danach muss der Agent antworten
 MAX_TOOL_RUNDEN = 20            # Anfragen pro Eingabe, danach ist Schluss

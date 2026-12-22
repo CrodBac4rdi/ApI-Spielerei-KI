@@ -105,10 +105,8 @@ class LLM:
 
         for runde in range(1, config.MAX_TOOL_RUNDEN + 1):
             print(f"\n[{self.model} wählt ...]")
-            # Aufgebrauchte Tools bekommt das Modell gar nicht mehr zu sehen.
-            auswahl = [t for t in tools if not self._aufgebraucht(t["function"]["name"], erfolge)]
             _, tool_calls = self._anfrage(
-                nachrichten, [*auswahl, ABSCHLIESSEN], "required", self.denken, eingabe, runde)
+                nachrichten, [*tools, ABSCHLIESSEN], "required", self.denken, eingabe, runde)
 
             # Steht "abschliessen" neben echten Tools, laufen erst die Tools. Das
             # Modell soll ihre Ergebnisse sehen, bevor es sich für fertig erklärt.
@@ -135,8 +133,11 @@ class LLM:
                     if aufruf in gelungen:
                         raise ValueError("Genau dieser Aufruf ist schon gelungen. "
                                          "Nutze das Ergebnis oder wähle abschliessen.")
-                    if self._aufgebraucht(tc["name"], erfolge):
-                        raise ValueError("Dieses Tool ist für diese Eingabe aufgebraucht.")
+                    # Das Tool bleibt trotzdem in der Auswahl. Verschwindet es,
+                    # hält das Modell sein Ergebnis für ungültig und sucht Ersatz.
+                    if erfolge[tc["name"]] >= config.MAX_ERFOLGE.get(tc["name"], config.MAX_TOOL_RUNDEN):
+                        raise ValueError(f"{tc['name']} hat schon genug Ergebnisse geliefert, sie gelten. "
+                                         "Nutze sie oder wähle abschliessen.")
                     ergebnis["content"] = self._tool_ausfuehren(tc, schemas, funktionen, freigeben)
                 except Exception as fehler:
                     # Fehler beenden das Programm nicht. Das Modell bekommt sie als
@@ -247,10 +248,6 @@ class LLM:
         except ValueError:
             args = tc["arguments"]
         return tc["name"], args
-
-    @staticmethod
-    def _aufgebraucht(name, erfolge):
-        return erfolge[name] >= config.MAX_ERFOLGE.get(name, config.MAX_TOOL_RUNDEN)
 
     def _grund_lesen(self, tool_calls):
         """Holt den Grund aus "abschliessen". Ist er unbrauchbar, gilt "erledigt"."""
