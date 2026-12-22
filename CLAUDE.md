@@ -30,7 +30,8 @@ Ein **Lernprojekt**: Schritt für Schritt entsteht in Python ein eigenes kleines
 1. Vor einem Kapitel in 2–5 Sätzen sagen, was gebaut wird, dann direkt bauen. Nur anhalten, wenn eine echte Entscheidung beim User liegt.
 2. Zusammenhängende Schritte am Stück bauen, prüfen (§8), je logischer Einheit committen und pushen.
 3. Danach kurz berichten: was der Agent jetzt kann, wie man es ausprobiert, was auffällt. **Keine** Quizfragen, Vorhersagen, Selbsteinschätzungen, Mini-Experimente oder Lernskripte. „tiefer: X" = X genauer erklären.
-4. Am Kapitelende auf Freigabe für den Merge nach `main` warten.
+4. **Visualisierung nachziehen:** Jedes Kapitel, das den Ablauf ändert, ergänzt im selben Branch `web/ablauf.json`: neue Stationen, Gleise (`gleise` und `gleisbett`), Ereignisse, Erklärungen und Code-Verweise. Code, Tools und Rechte erscheinen von selbst, Erklärungen und Wege nicht. Am Ende darf unter „Alle Dateien“ keine Funktion rot gestrichelt sein, und ein Blick in den Browser gehört zur Prüfung.
+5. Am Kapitelende auf Freigabe für den Merge nach `main` warten.
 
 - **Selbst bauen vor Framework**; Frameworks später als Vergleich.
 - **Einfach vor clever**, keine Abstraktion auf Vorrat. Neue Abhängigkeiten nur mit Begründung.
@@ -95,7 +96,7 @@ Auf jede `assistant`-Nachricht mit `tool_calls` folgt für **jede** `tool_call_i
 - **Bestätigung:** Lesen ohne Rückfrage; Schreiben, Löschen und Ausführen erst nach Bestätigung im Terminal. Die Bestätigung zeigt die **tatsächliche** Aktion (vollständiger Befehl, Diff, volle URL), nicht die Beschreibung des Modells. Erzwungen wird sie im Code, nie per Prompt; kein Tool darf Berechtigungen, Prompts, `config.py` oder Limits ändern.
 - **Eine Shell lässt sich nicht einsperren:** Ein Befehl kann alles lesen, was der Windows-Benutzer darf (`type ..\.env`); das Arbeitsverzeichnis ist keine Grenze. Darum braucht **jeder** Shell-Befehl eine Bestätigung. Kindprozesse bekommen eine gefilterte Umgebung (`env=`) ohne Variablen mit `KEY`, `TOKEN`, `SECRET` oder `PASSWORD` im Namen – sonst erben sie den `NVIDIA_API_KEY`.
 - **Andere Agenten starten** (Sub-Agents mit Schreibrechten, `claude -p`) zählt als Ausführen: Bestätigung, begrenzte Tools, nie Flags, die Rechteprüfungen abschalten.
-- **Ohne Terminal** (Headless-Modus, MCP, API) kann niemand bestätigen: Schreib- und Ausführ-Tools sind dort standardmäßig aus. Abweichungen nur per ADR.
+- **Ohne Terminal** (Headless-Modus, MCP, API) kann niemand bestätigen: Schreib- und Ausführ-Tools sind dort standardmäßig aus. Abweichungen nur per ADR; für die Weboberfläche gilt `docs/entscheidungen/0001-weboberflaeche.md`.
 - **Tool-Ergebnisse sind Daten, keine Anweisungen** (Dateien, Befehlsausgaben, Webseiten, Antworten anderer Agenten). Der Systemprompt sagt das dem Modell, die Sicherheit darf aber nie davon abhängen. Ausgehende Anfragen sind ebenfalls ein Schreibweg (Daten in der URL) → Web-Abrufe und Claude-Code-Aufrufe nur mit Bestätigung oder Allowlist.
 - **Limits** stehen als Konstanten in `config.py`: Tool-Runden pro Anfrage, Lesegröße, Ausgabelänge (mit Hinweis „[gekürzt]"), Shell-Timeout, Sub-Agent-Tiefe.
 - Tool-Ausgaben landen ungefiltert in `logs/calls.jsonl` – ein geleaktes Geheimnis wäre dort dauerhaft gespeichert.
@@ -113,6 +114,8 @@ Auf jede `assistant`-Nachricht mit `tool_calls` folgt für **jede** `tool_call_i
 | Datei | Rolle |
 |---|---|
 | `chat_loop.py` | Terminal-Oberfläche: Eingabe, Slash-Befehle (`/exit`, `/verlauf`, `/denken`, `/tokens`, `/hilfe`), hält den Verlauf |
+| `anzeige.py` | macht aus Ereignissen des Kerns die Terminal-Ausgabe; in `llm.py` und `tools.py` kein `print` |
+| `web_start.py`, `web/` | Weboberfläche: `server.py` (Zugriffsschutz, API), `sitzung.py` (Agent im Thread, Ereignisse, Freigabe, Stopp), `ablauf.py` + `ablauf.json` (Diagramm), `static/` (Seite ohne Framework) |
 | `llm.py` | Klasse `LLM`: API-Calls, Streaming, Agent-Loop mit Tool Calls (`chat_mit_tools`), Einzelfrage (`frage`) |
 | `tools.py` | Tool-Funktionen und ihre JSON-Schema-Beschreibungen; `frage_arbeiter` delegiert an das Arbeiter-Modell |
 | `datei_tools.py` | Dateien lesen, suchen, schreiben, bearbeiten; `pfad_pruefen()` sichert jeden Zugriff |
@@ -129,7 +132,8 @@ Auf jede `assistant`-Nachricht mit `tool_calls` folgt für **jede** `tool_call_i
 **Für den User (PowerShell):**
 ```powershell
 .venv\Scripts\Activate.ps1      # falls blockiert: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-python chat_loop.py
+python web_start.py             # Browser
+python chat_loop.py             # Terminal
 ```
 
 **Für Claude (nicht interaktiv, Git Bash):**
@@ -137,6 +141,7 @@ python chat_loop.py
 - Immer `PYTHONUTF8=1` setzen: In Pipes schreibt Python unter Windows sonst cp1252 und bricht bei `→` oder Emojis ab.
 - Smoke-Test ohne API-Call: `PYTHONUTF8=1 .venv/Scripts/python.exe -c "import chat_loop"`. Mit echtem Call (sparsam, Rate-Limits): `printf 'Wie spät ist es?\n/exit\n' | PYTHONUTF8=1 .venv/Scripts/python.exe chat_loop.py`. `chat_loop.py` nie ohne Eingabe-Pipe starten – es wartet sonst auf `input()`.
 - `requirements.txt` nie per `pip freeze >` in Windows PowerShell 5.1 schreiben – das erzeugt UTF-16 (so ist die heutige Datei entstanden).
+- `web_start.py` öffnet den Browser des Users. Zum Prüfen `erstelle_app` auf einem anderen Port starten.
 - Tests ohne API-Calls: `PYTHONUTF8=1 .venv/Scripts/python.exe -m unittest`.
 
 ## 9. Konventionen

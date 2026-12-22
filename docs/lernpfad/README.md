@@ -4,7 +4,7 @@ Das ist die **einzige Stelle**, an der der Fortschritt steht. Claude aktualisier
 
 ## Aktueller Stand
 
-Fertig in `main`: Kapitel 0, 1 und 3 (Tag `kapitel-01`), 6 und 7 ([07-dateien-schreiben.md](07-dateien-schreiben.md)) und enge Leitplanken samt Evals ([08-deterministisch.md](08-deterministisch.md); Tags `kapitel-07`, `kapitel-08`). Entschieden: immer Agent, kein Router-Modus. Ebenfalls fertig: Shell-Tool ([09-shell.md](09-shell.md), Tag `kapitel-09`). Nächster Schritt: Kontext-Management. Die Kapiteldateien zählen fortlaufend, die Nummern im Fahrplan unten sind die ursprünglichen.
+Fertig in `main`: Kapitel 0, 1 und 3 (Tag `kapitel-01`), 6 und 7 ([07-dateien-schreiben.md](07-dateien-schreiben.md)) und enge Leitplanken samt Evals ([08-deterministisch.md](08-deterministisch.md); Tags `kapitel-07`, `kapitel-08`). Entschieden: immer Agent, kein Router-Modus. Ebenfalls fertig: Shell-Tool ([09-shell.md](09-shell.md), Tag `kapitel-09`). Gebaut, wartet auf Freigabe zum Merge: Weboberfläche mit Visualisierung ([10-weboberflaeche.md](10-weboberflaeche.md), Branch `kapitel/10-weboberflaeche`). Nächster Schritt: Kontext-Management. Die Kapiteldateien zählen fortlaufend, die Nummern im Fahrplan unten sind die ursprünglichen.
 
 ## Fahrplan
 
@@ -17,7 +17,7 @@ Ein Vorschlag: Die Reihenfolge ist flexibel, der User entscheidet. Jedes wackeli
 | 2 | Unter der Haube | denselben Call einmal ohne SDK als rohe HTTP-Anfrage; den Stream als SSE-Zeilen ansehen; Vergleich mit dem SDK | HTTP/REST, JSON, Streaming (SSE) | zurückgestellt |
 | 3 | Datei-Tools: lesen | lesen (mit Zeilenbereich und Größenlimit), auflisten, suchen in `arbeitsbereich/`, mit Pfadprüfung | `pathlib` | fertig (Tag `kapitel-01`) |
 | 4 | Tests & Type Hints | pytest, ein nachgebautes LLM statt echter API-Calls, ruff; Tests für Pfadprüfung und Verlaufs-Invariante | Type Hints | Tests vorgezogen (`unittest`), Type Hints offen |
-| 5 | Kern, Oberfläche, Headless | Agent-Kern ohne `print`; zweiter Einstieg `-p "Frage" [--json]` nach dem Vorbild von `claude -p`. **Ab hier kann Claude Code deinen Agenten per Kommandozeile aufrufen.** | Callback, danach Generator (`yield`) | offen |
+| 5 | Kern, Oberfläche, Headless | Agent-Kern ohne `print`; zweiter Einstieg `-p "Frage" [--json]` nach dem Vorbild von `claude -p`. **Ab hier kann Claude Code deinen Agenten per Kommandozeile aufrufen.** | Callback, danach Generator (`yield`) | Kern ohne `print` fertig (Kapiteldatei 10), Headless offen |
 | 6 | Berechtigungen | eine zentrale Prüfung vor jedem Tool-Aufruf; Modi „fragen", „bearbeiten erlaubt", „nur lesen"; Allow- und Deny-Regeln; „für diese Sitzung erlauben"; Ablehnung geht als Tool-Ergebnis zurück | – | fertig (Tag `kapitel-07`); Modi und „immer erlauben" offen |
 | 7 | Datei-Tools: schreiben | schreiben; bearbeiten per **exakter Ersetzung** (der alte Text muss genau einmal vorkommen, die Datei muss vorher gelesen sein); Diff in der Bestätigung | `difflib` | fertig (Tag `kapitel-07`) |
 | 8 | Shell-Tool | Befehle ausführen mit Bestätigung, Timeout, gekürzter Ausgabe, gefilterter Umgebung; der Systemprompt kennt Betriebssystem, Shell, Ordner und Datum | `subprocess` | fertig (Tag `kapitel-09`) |

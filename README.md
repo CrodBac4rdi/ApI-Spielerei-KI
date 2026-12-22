@@ -1,6 +1,6 @@
 # Eigener KI-Agent
 
-Ein kleines „Claude Code" zum Selberbauen: ein Agent im Terminal, der Tools benutzt und Dateien liest und bearbeitet und Befehle ausführt. Er läuft mit Nemotron über die NVIDIA-API, ohne Agent-Framework.
+Ein kleines „Claude Code" zum Selberbauen: ein Agent im Terminal und im Browser, der Tools benutzt und Dateien liest und bearbeitet und Befehle ausführt. Er läuft mit Nemotron über die NVIDIA-API, ohne Agent-Framework.
 
 ## Einrichten (PowerShell)
 
@@ -15,8 +15,13 @@ Dann eine Datei `.env` anlegen: `NVIDIA_API_KEY=dein-schlüssel`
 ## Benutzen
 
 ```powershell
-python chat_loop.py
+python web_start.py    # im Browser, mit Visualisierung
+python chat_loop.py    # im Terminal
 ```
+
+Im Browser zeigt der Tab **Visualisierung** als Gleisbild, welchen Weg deine Nachricht nimmt. Drüberfahren erklärt eine Station, ein Klick zeigt Details und Code. Fertige Läufe kannst du abspielen.
+
+Im Terminal gibt es diese Befehle:
 
 | Befehl | Wirkung |
 |---|---|
@@ -36,6 +41,8 @@ Die Datei-Tools arbeiten nur im Ordner `arbeitsbereich/`, alles außerhalb ist g
 | Datei | Aufgabe |
 |---|---|
 | `chat_loop.py` | Terminal-Oberfläche, hält den Verlauf |
+| `web_start.py`, `web/` | Weboberfläche: Server, Sitzung, Diagramm |
+| `anzeige.py` | macht aus den Meldungen des Agenten Text im Terminal |
 | `llm.py` | API-Calls, Streaming, Agent-Schleife |
 | `tools.py` | Tools und ihre Beschreibung für das Modell |
 | `datei_tools.py` | Dateien lesen, suchen, schreiben, bearbeiten; Pfadprüfung |

@@ -1,0 +1,45 @@
+# Kapitel 10: Weboberfläche und Visualisierung
+
+Danach bedienst du den Agenten auch im Browser und siehst in einem Gleisbild live, welchen Weg deine Nachricht nimmt.
+
+**Voraussetzung:** Agent-Schleife mit Bestätigung vor Tools (Kapitel 7), Leitplanken (Kapitel 8), Shell-Tool (Kapitel 9).
+
+**Zum Nachbauen** lohnen sich nur Teil 1 und 2. HTML, CSS und JavaScript sagen wenig über Agenten, die kannst du kopieren.
+
+## Teil 1: Der Kern meldet, statt zu drucken
+
+| Problem | Lösung | Wo |
+|---|---|---|
+| `print` mitten in der Agent-Schleife passt nur zum Terminal | Der Kern ruft `melden(art, **daten)` auf, zum Beispiel `melden("tool_start", name=...)`. Diese Funktion bekommt er beim Erstellen übergeben (Callback) | `LLM.__init__` |
+| Das Terminal soll aussehen wie vorher | eine Funktion, die aus Ereignissen wieder Text macht | `anzeige.im_terminal` |
+| Die Rückfrage benutzt `input()` | `freigeben` bekommt die Frage-Funktion als Parameter. Ob gefragt wird, entscheidet weiter `freigeben` | `berechtigungen.py` |
+
+## Teil 2: Der Server
+
+| Problem | Lösung | Wo |
+|---|---|---|
+| Solange der Agent arbeitet, könnte der Server nichts annehmen | Der Agent läuft in einem eigenen Thread | `Sitzung.starten` |
+| Der Browser soll alles sofort sehen, auch nach dem Neuladen | Ereignisse landen nummeriert in einer Liste, der Browser bekommt sie als Server-Sent Events | `Sitzung.melden`, `/api/ereignisse` |
+| Der Agent muss auf deinen Klick warten | eine `Queue` zwischen den Threads. Jede Frage hat eine Nummer, alte Klicks gelten nicht | `Sitzung._fragen` |
+| Stopp soll wirken wie Strg+C | `melden` wirft `KeyboardInterrupt`, sobald Stopp gedrückt ist. Ein laufender Befehl wird beendet | `Sitzung.melden`, `shell_tool.abbrechen` |
+| Fremde Websites könnten den Agenten steuern | Schlüssel pro Start, Prüfung von `Host` und `Origin` | `web/server.py`, [Entscheidung 0001](../entscheidungen/0001-weboberflaeche.md) |
+
+## Teil 3: Das Gleisbild
+
+| Problem | Lösung | Wo |
+|---|---|---|
+| Das Diagramm soll nicht veralten | Code, Tools und Rechte kommen direkt aus dem Projekt. `ast` zerlegt die Dateien, ohne sie auszuführen | `web/ablauf.py` |
+| Erklärungen kann kein Programm erraten | Sie stehen in einer eigenen Datei und werden in jedem Kapitel ergänzt | `web/ablauf.json` |
+| Umbenannter Code, vergessene Ereignisse | Ein Test vergleicht Diagramm und Code | `AblaufTest` |
+| Der Code ist zu schnell zum Zusehen | Jeder Schritt bleibt mindestens 0,4 Sekunden stehen, danach kannst du den Lauf abspielen | `diagramm.js` |
+
+## Grenzen
+
+- Stopp wirkt erst, wenn das nächste Stück vom Modell kommt. Schweigt das Modell, kann das etwas dauern.
+- Neue Tools erscheinen nach einem Neustart des Servers, geänderter Code schon nach dem Neuladen der Seite.
+
+## Prüfen
+
+- `python -m unittest` ist grün.
+- `python web_start.py`, Tab „Visualisierung“, dann „Schreib eine Einkaufsliste mit Milch und Brot in einkauf.md“. Das Signal wird rot, bis du klickst.
+- Auf „Modell wählt“ klicken: Dort stehen die Nachrichten, die das Modell in dieser Runde bekommen hat.

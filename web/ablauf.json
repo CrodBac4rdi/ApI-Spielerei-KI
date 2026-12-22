@@ -1,0 +1,113 @@
+{
+  "stationen": [
+    {
+      "id": "eingabe", "name": "Eingabe", "x": 80, "y": 200, "label": "unten",
+      "kurz": "Deine Nachricht kommt an und wird an den Verlauf gehängt.",
+      "text": "Das Modell hat kein Gedächtnis. Es kennt nur, was in der Liste „nachrichten“ steht. Darum kommt deine Eingabe zuerst dort hinein, hinter alles, was vorher war.",
+      "schritte": [
+        {"text": "Die Website startet den Agenten in einem eigenen Thread. Im Terminal macht das die Hauptschleife.", "code": ["chat_loop.py:main"]},
+        {"text": "Deine Eingabe wird als Nachricht mit der Rolle „user“ angehängt. Geht später etwas schief, stellt dieselbe Funktion einen gültigen Verlauf wieder her.", "code": ["chat_loop.py:beantworten", "chat_loop.py:aufraeumen"]},
+        {"text": "Ganz vorn im Verlauf steht immer der Systemprompt: wer der Agent ist, wo er arbeitet und welches Datum heute ist.", "code": ["config.py:systemprompt", "config.py:lade_prompt", "prompts/kopf.md"]},
+        {"text": "Slash-Befehle wie /tokens gibt es nur im Terminal. Sie gehen nie ans Modell.", "code": ["chat_loop.py:befehl_ausfuehren"]}
+      ]
+    },
+    {
+      "id": "modell", "name": "Modell wählt", "x": 290, "y": 200, "label": "unten",
+      "kurz": "Das Modell bekommt den ganzen Verlauf und muss ein Tool wählen.",
+      "text": "Jede Runde schickt der Code den kompletten Verlauf und die Liste der Tools zum Modell. Das Modell darf hier keinen Text antworten, es muss ein Tool wählen. Ist es fertig, wählt es das Tool „abschliessen“.",
+      "schritte": [
+        {"text": "Die Agent-Schleife beginnt eine neue Runde. Sie ist das Herz des Agenten.", "code": ["llm.py:LLM.chat_mit_tools"]},
+        {"text": "Die Anfrage geht raus. tool_choice=\"required\" zwingt das Modell, ein Tool zu wählen.", "code": ["llm.py:LLM._anfrage", "llm.py:LLM._extra_body", "tools.py:TOOLS", "llm.py:ABSCHLIESSEN"]},
+        {"text": "Die Antwort kommt in kleinen Stücken an und wird wieder zusammengesetzt.", "code": ["llm.py:LLM._stream_ausgeben"]},
+        {"text": "Verbrauch und Antwort werden gezählt und in die Logdatei geschrieben.", "code": ["llm.py:LLM._tokens_zaehlen", "llm.py:LLM._tokens_melden", "llm.py:LLM._loggen", "logger.py:CallLogger.log", "logger.py:CallLogger.__init__"]},
+        {"text": "Hat das Modell „abschliessen“ gewählt, liest der Code den Grund aus.", "code": ["llm.py:LLM._grund_lesen"]},
+        {"text": "Die Verbindung zur API wird einmal am Anfang aufgebaut.", "code": ["llm.py:erstelle_client", "llm.py:LLM.__init__"]}
+      ]
+    },
+    {
+      "id": "pruefung", "name": "Prüfen", "x": 450, "y": 200, "label": "unten",
+      "kurz": "Der Code prüft, ob es das Tool gibt und die Angaben stimmen.",
+      "text": "Modelle erfinden manchmal Tools oder Parameter. Der Code vertraut deshalb nichts ungeprüft. Ist etwas falsch, geht die Fehlermeldung ans Modell zurück, und es kann sich korrigieren.",
+      "schritte": [
+        {"text": "Genau dieser Aufruf ist schon gelungen? Dann wird er nicht wiederholt.", "code": ["llm.py:LLM._schluessel", "config.py:MAX_ERFOLGE"]},
+        {"text": "Der JSON-Text des Modells wird in ein Python-dict umgewandelt.", "code": ["llm.py:LLM._argumente_lesen"]},
+        {"text": "Jede Angabe wird mit der Beschreibung des Tools verglichen: vorhanden, erlaubt, richtiger Typ?", "code": ["pruefung.py:argumente_pruefen"]},
+        {"text": "Diese Funktion führt durch Prüfen, Freigabe und Ausführen.", "code": ["llm.py:LLM._tool_ausfuehren"]}
+      ]
+    },
+    {
+      "id": "freigabe", "name": "Freigabe", "x": 630, "y": 200, "label": "unten", "signal": true,
+      "kurz": "Lesen darf der Agent frei. Vor Schreiben und Befehlen fragt er dich.",
+      "text": "Hier entscheidet der Code, nie das Modell. Steht ein Tool auf „frei“, fährt es durch. Steht es auf „fragen“, bleibt alles stehen, bis du klickst. Du siehst dabei die echte Aktion und nicht, was das Modell darüber behauptet.",
+      "schritte": [
+        {"text": "Der Code schlägt nach, was für dieses Tool gilt. Was dort fehlt, ist verboten.", "code": ["berechtigungen.py:RECHTE", "berechtigungen.py:freigeben"]},
+        {"text": "Die Vorschau zeigt den genauen Unterschied oder den vollständigen Befehl. Unsichtbare Zeichen werden sichtbar gemacht.", "code": ["berechtigungen.py:VORSCHAU", "berechtigungen.py:_sichtbar", "datei_tools.py:vorschau_schreiben", "datei_tools.py:vorschau_bearbeiten", "datei_tools.py:_diff", "shell_tool.py:vorschau_shell"]},
+        {"text": "Im Terminal tippst du „j“, auf der Website klickst du auf einen Knopf. Alles andere gilt als Nein.", "code": ["berechtigungen.py:im_terminal_fragen"]}
+      ]
+    },
+    {
+      "id": "tool", "name": "Tool läuft", "x": 820, "y": 200, "label": "unten",
+      "kurz": "Eine ganz normale Python-Funktion wird ausgeführt.",
+      "text": "Ein Tool ist nichts weiter als eine Python-Funktion. Das Modell hat nur ihren Namen und die Angaben genannt, ausgeführt wird sie hier auf deinem Rechner.",
+      "schritte": [
+        {"text": "Der Name des Tools führt über ein dict zur passenden Funktion.", "code": ["tools.py:FUNKTIONEN"]},
+        {"text": "Datei-Tools prüfen zuerst den Pfad. Außerhalb von arbeitsbereich/ ist alles gesperrt.", "code": ["datei_tools.py:pfad_pruefen", "datei_tools.py:_anzeige"]},
+        {"text": "Vor dem Ändern muss eine Datei gelesen sein und darf sich seitdem nicht verändert haben.", "code": ["datei_tools.py:_plane_schreiben", "datei_tools.py:_plane_bearbeiten", "datei_tools.py:_laden", "datei_tools.py:_merken", "datei_tools.py:_speichern"]},
+        {"text": "Befehle laufen in PowerShell, mit Zeitlimit und ohne Zugriff auf deinen API-Schlüssel.", "code": ["shell_tool.py:_pruefen", "shell_tool.py:_umgebung", "shell_tool.py:_kuerzen", "shell_tool.py:_beenden", "shell_tool.py:abbrechen"]},
+        {"text": "frage_arbeiter ruft ein zweites Modell auf, das nur diese eine Aufgabe sieht und nicht euren Verlauf.", "code": ["tools.py:hole_arbeiter", "llm.py:LLM.frage", "prompts/arbeiter.md"]}
+      ]
+    },
+    {
+      "id": "verlauf", "name": "Ergebnis notieren", "x": 370, "y": 90, "label": "oben",
+      "kurz": "Ergebnis oder Fehler kommt in den Verlauf, dann beginnt die nächste Runde.",
+      "text": "Das Modell erfährt nur dadurch, was passiert ist, dass es im Verlauf steht. Zu jedem Tool-Aufruf gehört genau ein Ergebnis mit derselben Kennung (tool_call_id). Fehlt eines, lehnt die API jede weitere Anfrage ab.",
+      "schritte": [
+        {"text": "Schon vor dem Ausführen steht für jeden Aufruf „Abgebrochen“ im Verlauf. Das echte Ergebnis ersetzt es. So bleibt der Verlauf auch bei Stopp vollständig.", "code": ["llm.py:LLM._assistant_nachricht", "llm.py:LLM.chat_mit_tools"]},
+        {"text": "Zu lange Ergebnisse werden gekürzt.", "code": ["config.py:MAX_AUSGABE_ZEICHEN"]},
+        {"text": "Nach zu vielen Runden oder zu vielen Fehlern hintereinander ist Schluss.", "code": ["config.py:MAX_TOOL_RUNDEN", "config.py:MAX_FEHLER_IN_FOLGE"]}
+      ]
+    },
+    {
+      "id": "antwort", "name": "Antworten", "x": 840, "y": 310, "label": "unten",
+      "kurz": "Jetzt sind Tools verboten, das Modell formuliert nur noch die Antwort.",
+      "text": "Eine letzte Anfrage mit tool_choice=\"none\". Das Modell soll sich nur auf die Ergebnisse im Verlauf stützen. Je nach Grund bekommt es einen anderen Auftrag, zum Beispiel „Nenne das Ergebnis“ oder „Sage, dass der Benutzer abgelehnt hat“.",
+      "schritte": [
+        {"text": "Der passende Auftrag wird nur für diese eine Anfrage angehängt und nicht gespeichert.", "code": ["llm.py:ANTWORT_AUFTRAG", "llm.py:GRUENDE"]},
+        {"text": "Dieselbe Anfrage-Funktion wie beim Wählen, diesmal ohne Tools und ohne Denken.", "code": ["llm.py:LLM._anfrage"]}
+      ]
+    },
+    {
+      "id": "fertig", "name": "Du bist dran", "x": 950, "y": 310, "label": "unten",
+      "kurz": "Die Antwort steht im Verlauf, der Agent wartet auf dich.",
+      "text": "Die Antwort wird an den Verlauf gehängt. Dazu zeigt der Code sein eigenes Protokoll, was wirklich ausgeführt wurde. Behauptet das Modell etwas anderes, stimmt das Protokoll.",
+      "schritte": [
+        {"text": "Alles, was der Agent meldet, wird im Terminal oder auf der Website angezeigt.", "code": ["anzeige.py:im_terminal"]},
+        {"text": "Nach Stopp oder einem Fehler wird der Verlauf hier in Ordnung gebracht.", "code": ["chat_loop.py:aufraeumen"]}
+      ]
+    }
+  ],
+  "gleise": [
+    {"von": "eingabe", "nach": "modell", "d": "M80 200 H290", "wann": "Immer"},
+    {"von": "modell", "nach": "pruefung", "d": "M290 200 H450", "wann": "Das Modell hat ein Tool gewählt"},
+    {"von": "pruefung", "nach": "freigabe", "d": "M450 200 H630", "wann": "Alles in Ordnung"},
+    {"von": "freigabe", "nach": "tool", "d": "M630 200 H820", "wann": "Frei oder von dir erlaubt"},
+    {"von": "tool", "nach": "verlauf", "d": "M820 200 H860 L900 160 V130 L860 90 H370", "wann": "Fertig, auch bei einem Fehler"},
+    {"von": "verlauf", "nach": "modell", "d": "M370 90 H190 L150 130 V160 L190 200 H290", "wann": "Nächste Runde"},
+    {"von": "pruefung", "nach": "verlauf", "d": "M450 200 V130 L410 90 H370", "wann": "Fehler: Die Meldung geht ans Modell zurück"},
+    {"von": "freigabe", "nach": "verlauf", "d": "M630 200 V130 L590 90 H370", "wann": "Fehler schon in der Vorschau, du wirst gar nicht gefragt"},
+    {"von": "modell", "nach": "antwort", "d": "M290 200 H330 L440 310 H840", "wann": "Das Modell hat „abschliessen“ gewählt"},
+    {"von": "freigabe", "nach": "antwort", "d": "M630 200 H690 L800 310 H840", "wann": "Du hast abgelehnt"},
+    {"von": "verlauf", "nach": "antwort", "d": "M370 90 V240 L440 310 H840", "wann": "Rundenlimit erreicht oder zu viele Fehler"},
+    {"von": "antwort", "nach": "fertig", "d": "M840 310 H950", "wann": "Immer"}
+  ],
+  "gleisbett": [
+    "M80 200 H820", "M820 200 H860 L900 160 V130 L860 90 H370", "M370 90 H190 L150 130 V160 L190 200",
+    "M450 200 V130 L410 90", "M630 200 V130 L590 90", "M330 200 L440 310 H950", "M690 200 L800 310", "M370 90 V240"
+  ],
+  "ereignisse": {
+    "eingabe": "eingabe", "anfrage": "modell", "denken": null, "text": null, "anfrage_ende": null,
+    "tool_gewaehlt": "pruefung", "freigabe": "freigabe", "frage": "freigabe", "frage_beantwortet": "freigabe",
+    "tool_start": "tool", "tool_ende": "verlauf", "tool_fehler": "verlauf", "abschluss": null,
+    "fertig": "fertig", "abgebrochen": "fertig", "fehler": "fertig", "ende": null, "neu": null
+  }
+}
