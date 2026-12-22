@@ -19,7 +19,7 @@ Ein **Lernprojekt**: Schritt für Schritt entsteht in Python ein eigenes kleines
 
 - Python: Selbsteinschätzung „nicht wirklich sicher"; Klassen werden besser, alles andere „sehr wackelig". **Nichts voraussetzen** – auch Grundlagen (dict/list, Schleifen, Funktionen, Module/Import) kurz erklären, wo sie vorkommen.
 - Besonders erklärungsbedürftig: Generatoren, Decorators, `async`/`await`, Type Hints, Context Manager (`with`), Exceptions; außerdem HTTP/REST, JSON Schema, Streaming.
-- Git: commit/push bekannt; Branches, Merge und Tags sind neu.
+- Git: lernt der User in einem separaten Projekt, hier **kein** Lernthema.
 - **Der Stand ändert sich:** Am Kapitelende fragt Claude, was inzwischen sitzt und was noch wackelt, und passt diese Liste mit OK des Users an. Was sitzt, wird nur noch kurz erwähnt.
 - **Steuerwörter des Users:** „weiter" = nächster Schritt · „tiefer: X" = X ausführlicher, mit Beispiel · „einfacher" = gleicher Inhalt, einfacher erklärt · „kürzer" · „Quiz" = 3 Fragen zum bisherigen Stoff, auch aus früheren Kapiteln.
 
@@ -27,8 +27,8 @@ Ein **Lernprojekt**: Schritt für Schritt entsteht in Python ein eigenes kleines
 
 ### Ablauf eines Kapitels
 1. **Planen ohne Code:** Merkzettel zum Kapitel in `docs/lernpfad/README.md` lesen. Im Chat Ziel, Konzepte, Alternativen mit Empfehlung und eine nummerierte Schrittliste vorschlagen. **Auf das OK des Users warten.**
-2. **Plan sichern:** Branch `kapitel/NN-kurzname` von `main` anlegen (der User, §6). Erster Commit: Kapiteldatei mit Ziel, Voraussetzungen, Konzepten und der Schrittliste als Checkliste (`- [ ]`); Status in `docs/lernpfad/README.md` auf „in Arbeit".
-3. **Pro Schritt:** bauen → prüfen (§8) → Kommentare, Kapiteldoku, ggf. Grundlagen/Glossar/ADR, Haken in der Checkliste, „Aktueller Stand" aktualisieren → im Chat erklären, dazu die fertigen Git-Befehle für **einen Commit** (§6) → **anhalten**. Den Commit führt der User aus.
+2. **Plan sichern:** Branch `kapitel/NN-kurzname` von `main` anlegen. Erster Commit: Kapiteldatei mit Ziel, Voraussetzungen, Konzepten und der Schrittliste als Checkliste (`- [ ]`); Status in `docs/lernpfad/README.md` auf „in Arbeit".
+3. **Pro Schritt:** bauen → prüfen (§8) → Kommentare, Kapiteldoku, ggf. Grundlagen/Glossar/ADR, Haken in der Checkliste, „Aktueller Stand" aktualisieren → **ein Commit** und Push (Claude, ohne vorher zu fragen, §6) → im Chat erklären → **anhalten**.
 4. „weiter" oder OK heißt: nächster Schritt. Fragen beantwortet Claude, ohne weiterzubauen. Mehrere Schritte am Stück nur, wenn der User das sagt.
 5. **Abweichungen:** Will der User mitten im Kapitel etwas anderes, kurz einordnen (gehört zum Kapitel / eigenes Kapitel / nur eine Frage) und nachfragen, bevor Code entsteht. Neue Schritte kommen erst in die Checkliste, neue Kapitel in den Fahrplan.
 6. **Kapitelabschluss:** Ausprobieren, Merksätze, Kontrollfragen, Transfer-Übung und Weiterführend fertig schreiben; README, Architektur und §8 aktualisieren; Wissensstand (§2) abfragen; Zusammenfassung zeigen. Erst nach **ausdrücklicher Freigabe**: Merge und Tag (§6), Status „fertig".
@@ -108,8 +108,8 @@ lernen/NN_konzept.py               ausführbare Mini-Beispiele ohne API-Call
 
 ## 6. Git
 
-- **Der User führt alle Git-Befehle selbst aus** (Branch, add, commit, merge, tag, push). Claude coacht: sagt, wann ein Commit, Branch oder Push sinnvoll ist, gibt die fertigen Befehle samt Commit-Nachricht zum Kopieren und prüft danach mit lesenden Befehlen (`git status`, `git log`, `git diff`), ob alles stimmt. Schreibende Git-Befehle führt Claude nur auf ausdrückliche Bitte aus.
-- **Git ist Lernstoff:** Jeden neuen Git-Befehl beim ersten Einsatz im Chat in 2–3 Sätzen erklären und die benutzten Befehle immer zeigen, damit der User sie im Handbau-Repo selbst ausführen kann.
+- **Claude führt alle Git-Befehle selbst aus** (Branch, add, commit, push) und meldet danach in einem Satz, was committet und gepusht wurde. Merge nach `main` und Tag erst nach Freigabe des Kapitels.
+- **Git ist hier kein Lernstoff:** keine Git-Erklärungen, Git-Befehle oder Git-Übungen im Chat, außer der User fragt danach.
 - **Warum Branches** (Frage des Users): `main` bleibt immer lauffähig; ein Kapitel lässt sich in Ruhe bauen, verwerfen oder als Ganzes ansehen; `merge --no-ff` hält es als Klammer in der Historie sichtbar (`git log --first-parent --oneline main` zeigt eine Zeile pro Kapitel); Tags sind feste Lesezeichen zum Vergleichen und Nachbauen.
 - **Ein Branch pro Kapitel:** `kapitel/NN-kurzname`, abgezweigt von `main`.
 - **Gezielt stagen:** `git add <datei> …` – nie `git add -A`, `git add .` oder `git commit -a`. Vor jedem Commit `git status` und `git diff --staged --stat` prüfen.
@@ -125,7 +125,7 @@ lernen/NN_konzept.py               ausführbare Mini-Beispiele ohne API-Call
 - **Korrekturen** an einem schon committeten Schritt: neuer Commit (`Schritt N korrigiert: …`), die Anleitung im selben Commit auf den Endstand bringen. Kein `--amend`, kein Rebase, kein Force-Push ohne ausdrückliche Bitte.
 - **Kapitelende** (erst nach Freigabe): `git switch main`, `git merge --no-ff kapitel/NN-kurzname -m "Kapitel NN: Titel"`, `git tag -a kapitel-NN -m "Kapitel NN: Titel"`. Danach wird das Kapitel nicht mehr verändert; spätere Fehler behebt ein späteres Kapitel. Ein ganzes Kapitel ansehen: `git diff kapitel-01 kapitel-02` (für Kapitel 0: `git diff basis kapitel-00`).
 - Der Tag `basis` (= `d390d95`, gemeinsamer Stand mit dem Handbau-Repo) wird in Kapitel 0, Schritt 1 angelegt.
-- **Push** nach `origin` (GitHub) macht der User, mit Tags: `git push origin main --follow-tags`; einen Kapitel-Branch: `git push -u origin kapitel/NN-kurzname`.
+- **Push** nach `origin` nach jedem Schritt: `git push -u origin kapitel/NN-kurzname`; am Kapitelende `git push origin main --follow-tags`. Das Repo ist **öffentlich**: vor jedem Push prüfen, dass keine Geheimnisse, Logs oder privaten Daten dabei sind.
 - Nie committen: `.env`, `.venv/`, `logs/`, `__pycache__/`, Inhalt von `arbeitsbereich/`.
 
 ## 7. Regeln für den Agenten, den wir bauen
