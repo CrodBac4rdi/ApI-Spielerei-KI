@@ -55,6 +55,17 @@ def _umgebung():
     return umgebung
 
 
+# Der gerade laufende Befehl, damit ihn "Stopp" auf der Website beenden kann.
+_laufend = None
+
+
+def abbrechen():
+    """Beendet den laufenden Befehl. Wird aus einem anderen Thread aufgerufen."""
+    prozess = _laufend
+    if prozess and prozess.poll() is None:  # None heißt: läuft noch
+        _beenden(prozess)
+
+
 def _beenden(prozess):
     """Beendet den Prozess samt allen Programmen, die er gestartet hat (/T)."""
     subprocess.run(["taskkill", "/T", "/F", "/PID", str(prozess.pid)], capture_output=True)
@@ -83,6 +94,7 @@ def vorschau_shell(befehl):
 
 def shell_ausfuehren(befehl):
     """Führt den Befehl aus und gibt die Ausgabe zurück. Exit-Code ungleich 0 ist ein Fehler."""
+    global _laufend  # sonst wäre _laufend hier nur eine lokale Variable
     _pruefen(befehl)
     config.ARBEITSBEREICH.mkdir(exist_ok=True)
     # Base64 erspart alle Probleme mit Anführungszeichen im Befehl.
@@ -99,6 +111,7 @@ def shell_ausfuehren(befehl):
             stdout=ausgabe,
             stderr=subprocess.STDOUT,
         )
+        _laufend = prozess
         try:
             code = prozess.wait(timeout=config.SHELL_TIMEOUT_S)
             status = f"Exit-Code: {code}"
@@ -109,6 +122,8 @@ def shell_ausfuehren(befehl):
         except BaseException:  # vor allem Strg+C: aufräumen, dann weiterreichen
             _beenden(prozess)
             raise
+        finally:
+            _laufend = None
         ergebnis = f"{status}\n{_kuerzen(ausgabe) or '(keine Ausgabe)'}"
     if code != 0:
         raise BefehlFehlgeschlagen(ergebnis)

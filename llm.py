@@ -1,6 +1,8 @@
 """Verbindung zum Sprachmodell: API-Calls, Streaming und die Agent-Schleife.
 
 Alles, was nur bei NVIDIA so funktioniert, bleibt in dieser Datei.
+Hier steht kein print(): Der Kern meldet Ereignisse, anzeigen tun sie andere
+(anzeige.py im Terminal, web/ im Browser).
 """
 import json
 import os
@@ -11,6 +13,7 @@ from dotenv import load_dotenv
 from openai import OpenAI
 
 import config
+from anzeige import im_terminal
 from berechtigungen import FRAGEN, RECHTE, Abgelehnt
 from logger import CallLogger
 from pruefung import argumente_pruefen
@@ -70,9 +73,12 @@ def erstelle_client():
 class LLM:
     """Ein Modell mit seinen Einstellungen. Kopf und Arbeiter sind je ein Objekt."""
 
-    def __init__(self, model, denken=True, client=None, logger=None):
+    def __init__(self, model, denken=True, client=None, logger=None, melden=im_terminal):
         # client und logger lassen sich von außen vorgeben. So können Tests ein
         # nachgebautes Modell einsetzen und brauchen keine echte API.
+        # melden ist eine Funktion. Auch Funktionen kann man in Python übergeben und
+        # speichern. Der Kern ruft sie auf, ohne zu wissen, wer dahinter steckt.
+        self.melden = melden
         self.model = model
         self.denken = denken
         self.client = client or erstelle_client()
@@ -104,7 +110,6 @@ class LLM:
         grund = "grenze"       # gilt, wenn die Schleife ohne break zu Ende läuft
 
         for runde in range(1, config.MAX_TOOL_RUNDEN + 1):
-            print(f"\n[{self.model} wählt ...]")
             _, tool_calls = self._anfrage(
                 nachrichten, [*tools, ABSCHLIESSEN], "required", self.denken, eingabe, runde)
 
@@ -129,6 +134,7 @@ class LLM:
             abgelehnt = False
             for tc, ergebnis in zip(echte, ergebnisse):
                 aufruf = self._schluessel(tc)
+                self.melden("tool_gewaehlt", id=tc["id"], name=tc["name"], argumente=tc["arguments"])
                 try:
                     if aufruf in gelungen:
                         raise ValueError("Genau dieser Aufruf ist schon gelungen. "
@@ -143,12 +149,13 @@ class LLM:
                     # Fehler beenden das Programm nicht. Das Modell bekommt sie als
                     # Text und kann sich korrigieren.
                     ergebnis["content"] = f"Fehler: {type(fehler).__name__}: {fehler}"
-                    print(f"[{ergebnis['content']}]")
                     protokoll.append(f"{tc['name']}: {type(fehler).__name__}")
                     fehler_in_folge += 1
                     # Auch ein gescheiterter Befehl kann Dateien verändert haben.
                     if isinstance(fehler, BefehlFehlgeschlagen):
                         gelungen.clear()
+                    self.melden("tool_fehler", id=tc["id"], name=tc["name"],
+                                typ=type(fehler).__name__, text=ergebnis["content"])
                     if isinstance(fehler, Abgelehnt):
                         abgelehnt = True
                         break
@@ -161,6 +168,7 @@ class LLM:
                     gelungen.add(aufruf)
                     erfolge[tc["name"]] += 1
                     fehler_in_folge = 0
+                    self.melden("tool_ende", id=tc["id"], name=tc["name"], text=ergebnis["content"])
 
             # Ein Nein des Benutzers beendet die Arbeit sofort, das Modell
             # bekommt keine Gelegenheit, es auf anderem Weg zu versuchen.
@@ -170,6 +178,7 @@ class LLM:
             if fehler_in_folge >= config.MAX_FEHLER_IN_FOLGE:
                 break
 
+        self.melden("abschluss", grund=grund)
         # Der Auftrag für Phase 2 geht nur mit dieser einen Anfrage raus und
         # landet nicht im Verlauf.
         auftrag = {"role": "system", "content": f"{ANTWORT_AUFTRAG} {GRUENDE[grund]}"}
@@ -177,16 +186,18 @@ class LLM:
             [*nachrichten, auftrag], tools, "none", False, eingabe, runde + 1)
         if not antwort.strip():
             antwort = "Das Modell hat keine Antwort geliefert."
-            print(antwort)
+            self.melden("text", text=antwort, erster=True)
         nachrichten.append({"role": "assistant", "content": antwort})
-        # Das Protokoll kommt vom Code, nicht vom Modell. Behauptet die Antwort
-        # etwas anderes, stimmt das Protokoll.
-        if protokoll:
-            print(f"[Ausgeführt: {' | '.join(protokoll)}]")
+        self.melden("fertig", text=antwort, protokoll=protokoll)
         return antwort
 
     def _anfrage(self, nachrichten, tools, wahl, denken, eingabe, runde):
         """Eine Anfrage an die API. wahl: "required" = Tool Pflicht, "none" = nur Text."""
+        # Kopien, weil sich der Verlauf danach weiter verändert. Das Ereignis soll
+        # zeigen, was das Modell in genau dieser Runde zu sehen bekam.
+        self.melden("anfrage", modell=self.model, runde=runde, wahl=wahl, denken=denken,
+                    nachrichten=[dict(n) for n in nachrichten],
+                    tools=[t["function"]["name"] for t in tools])
         start = time.time()
         completion = self.client.chat.completions.create(
             model=self.model,
@@ -201,7 +212,7 @@ class LLM:
         )
         antwort, reasoning, usage, tool_calls = self._stream_ausgeben(completion, text_zeigen=wahl == "none")
         self._tokens_zaehlen(usage)
-        self._tokens_ausgeben(usage)
+        self._tokens_melden(usage, time.time() - start)
         self._loggen(eingabe, reasoning, antwort, usage, start, tool_calls, runde)
         return antwort, tool_calls
 
@@ -230,11 +241,12 @@ class LLM:
     def _tool_ausfuehren(self, tc, schemas, funktionen, freigeben):
         """Prüft einen Tool-Aufruf, holt die Freigabe und führt ihn aus."""
         name = tc["name"]
-        print(f"\n[Tool] {name}({tc['arguments'][:200]!r})")
         if name not in funktionen or name not in schemas:
             raise ValueError(f"Unbekanntes Tool. Verfügbar: {', '.join(funktionen)}")
         args = argumente_pruefen(self._argumente_lesen(tc["arguments"]), schemas[name])
+        self.melden("freigabe", id=tc["id"], name=name, args=args, recht=RECHTE.get(name))
         freigeben(name, args)
+        self.melden("tool_start", id=tc["id"], name=name, args=args)
         # **args verteilt das dict auf die Parameter: {"a": 1} wird zu a=1.
         ergebnis = str(funktionen[name](**args))
         if len(ergebnis) > config.MAX_AUSGABE_ZEICHEN:
@@ -290,7 +302,7 @@ class LLM:
         return {"chat_template_kwargs": {"enable_thinking": denken}}
 
     def _stream_ausgeben(self, completion, text_zeigen):
-        """Zeigt die Antwort live an und setzt die Stücke (Chunks) wieder zusammen."""
+        """Meldet die Antwort live und setzt die Stücke (Chunks) wieder zusammen."""
         antwort = ""
         reasoning_gesamt = ""
         usage = None
@@ -305,14 +317,12 @@ class LLM:
             # NVIDIA-spezifisch: Gedanken kommen in einem eigenen Feld.
             reasoning = getattr(delta, "reasoning_content", None)
             if reasoning:
-                if not reasoning_gesamt:
-                    print("\n[Denken]")
+                self.melden("denken", text=reasoning, erster=not reasoning_gesamt)
                 reasoning_gesamt += reasoning
-                print(reasoning, end="", flush=True)
 
             if delta.content:
                 if text_zeigen:
-                    print("\nKI: " if not antwort else "", delta.content, sep="", end="", flush=True)
+                    self.melden("text", text=delta.content, erster=not antwort)
                 antwort += delta.content
 
             # Auch Tool-Aufrufe kommen in Stücken. tc.index sagt, zu welchem
@@ -334,12 +344,13 @@ class LLM:
             self.tokens_rein += usage.prompt_tokens
             self.tokens_raus += usage.completion_tokens
 
-    def _tokens_ausgeben(self, usage):
-        if usage:
-            details = usage.completion_tokens_details
-            denken = (details.reasoning_tokens if details else 0) or 0
-            print(f"\n[Tokens: rein {usage.prompt_tokens} | raus {usage.completion_tokens}"
-                  f" | davon Denken {denken}]")
+    def _tokens_melden(self, usage, dauer):
+        """Meldet das Ende einer Anfrage. Ohne usage bleiben die Zahlen None."""
+        details = usage.completion_tokens_details if usage else None
+        self.melden("anfrage_ende", dauer_s=round(dauer, 2),
+                    tokens_rein=usage.prompt_tokens if usage else None,
+                    tokens_raus=usage.completion_tokens if usage else None,
+                    tokens_denken=(details.reasoning_tokens if details else 0) or 0)
 
     def _loggen(self, eingabe, reasoning, antwort, usage, start, tool_calls=None, runde=1):
         self.logger.log({

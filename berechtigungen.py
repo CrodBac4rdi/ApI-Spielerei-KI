@@ -41,8 +41,23 @@ def _sichtbar(text):
     return "".join(z if z.isprintable() or z in "\n\t" else f"\\u{ord(z):04x}" for z in text)
 
 
-def freigeben(name, args):
-    """Kehrt zurück, wenn das Tool laufen darf. Sonst wird ein Fehler geworfen."""
+def im_terminal_fragen(vorschau):
+    """Zeigt die Vorschau und wartet auf die Eingabe. Gibt True bei "j" zurück."""
+    print("\n" + vorschau)
+    try:
+        antwort = input("\nAusführen? [j/N] ").strip().lower()
+    except EOFError:  # niemand da, der bestätigen kann
+        return False
+    return antwort in ("j", "ja")
+
+
+def freigeben(name, args, fragen=im_terminal_fragen):
+    """Kehrt zurück, wenn das Tool laufen darf. Sonst wird ein Fehler geworfen.
+
+    fragen: bekommt die Vorschau als Text und gibt True oder False zurück. Die
+            Website setzt hier ihre eigene Funktion mit zwei Buttons ein. Ob
+            gefragt wird, entscheidet aber immer diese Funktion.
+    """
     recht = RECHTE.get(name)
     if recht == FREI:
         return
@@ -50,10 +65,5 @@ def freigeben(name, args):
         raise PermissionError(f"{name} ist nicht freigegeben.")
 
     # Ungültige Aufrufe scheitern schon in der Vorschau, dann wird nicht gefragt.
-    print("\n" + _sichtbar(VORSCHAU[name](**args)))
-    try:
-        antwort = input("\nAusführen? [j/N] ").strip().lower()
-    except EOFError:  # niemand da, der bestätigen kann
-        antwort = ""
-    if antwort not in ("j", "ja"):
+    if not fragen(_sichtbar(VORSCHAU[name](**args))):
         raise Abgelehnt("Der Benutzer hat das abgelehnt.")
