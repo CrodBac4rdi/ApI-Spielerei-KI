@@ -4,7 +4,7 @@ Das ist die **einzige Stelle**, an der der Fortschritt steht. Claude aktualisier
 
 ## Aktueller Stand
 
-Kapitel 0, 1 und 3 sind gebaut, Branch `kapitel/01-robustheit`, Anleitung: [01-robustheit.md](01-robustheit.md). Es fehlt die Freigabe für den Merge nach `main`. Logs kommen nicht ins Repo, weil es öffentlich ist. Nächster Schritt: Dateien schreiben und bearbeiten, mit Bestätigung im Terminal (Kapitel 6 und 7).
+Kapitel 0, 1 und 3 sind gebaut, Branch `kapitel/01-robustheit`, Anleitung: [01-robustheit.md](01-robustheit.md).. Logs kommen nicht ins Repo, weil es öffentlich ist. Nächster Schritt: Dateien schreiben und bearbeiten, mit Bestätigung im Terminal (Kapitel 6 und 7).
 
 ## Fahrplan
 
@@ -12,10 +12,10 @@ Ein Vorschlag: Die Reihenfolge ist flexibel, der User entscheidet. Jedes wackeli
 
 | Nr | Kapitel | Inhalt | Neues Konzept | Status |
 |---|---|---|---|---|
-| 0 | Bestandsaufnahme | Git aufräumen; Selbsteinschätzung, was du schon erklären kannst; bestehenden Code kommentieren, **ohne das Verhalten zu ändern**; Rückblick auf die 8 bisherigen Schritte; README, Architektur, Grundlagen, Glossar, ADRs, Nachbau-Prompt | Klassen/`self`, Funktionen als Werte, `**kwargs`, `with`, Iteration über einen Stream; Git: Branch, Merge, Tag | gebaut |
-| 1 | Robustheit | Baustellen 3–8; Tool- und API-Fehler gehen ans Modell, Verlaufs-Invariante, Grenze für Tool-Runden, Wiederholen nach Fehlern (Retry), Strg+C bricht nur die laufende Antwort ab, `/tokens` zeigt die Summe der Sitzung | Exceptions (`try`/`except`/`finally`), was beim `import` passiert | gebaut |
+| 0 | Bestandsaufnahme | Git aufräumen; Selbsteinschätzung, was du schon erklären kannst; bestehenden Code kommentieren, **ohne das Verhalten zu ändern**; Rückblick auf die 8 bisherigen Schritte; README, Architektur, Grundlagen, Glossar, ADRs, Nachbau-Prompt | Klassen/`self`, Funktionen als Werte, `**kwargs`, `with`, Iteration über einen Stream; Git: Branch, Merge, Tag | fertig (Tag `kapitel-01`) |
+| 1 | Robustheit | Baustellen 3–8; Tool- und API-Fehler gehen ans Modell, Verlaufs-Invariante, Grenze für Tool-Runden, Wiederholen nach Fehlern (Retry), Strg+C bricht nur die laufende Antwort ab, `/tokens` zeigt die Summe der Sitzung | Exceptions (`try`/`except`/`finally`), was beim `import` passiert | fertig (Tag `kapitel-01`) |
 | 2 | Unter der Haube | denselben Call einmal ohne SDK als rohe HTTP-Anfrage; den Stream als SSE-Zeilen ansehen; Vergleich mit dem SDK | HTTP/REST, JSON, Streaming (SSE) | zurückgestellt |
-| 3 | Datei-Tools: lesen | lesen (mit Zeilenbereich und Größenlimit), auflisten, suchen in `arbeitsbereich/`, mit Pfadprüfung | `pathlib` | gebaut (in 01-robustheit.md) |
+| 3 | Datei-Tools: lesen | lesen (mit Zeilenbereich und Größenlimit), auflisten, suchen in `arbeitsbereich/`, mit Pfadprüfung | `pathlib` | fertig (Tag `kapitel-01`) |
 | 4 | Tests & Type Hints | pytest, ein nachgebautes LLM statt echter API-Calls, ruff; Tests für Pfadprüfung und Verlaufs-Invariante | Type Hints | Tests vorgezogen (`unittest`), Type Hints offen |
 | 5 | Kern, Oberfläche, Headless | Agent-Kern ohne `print`; zweiter Einstieg `-p "Frage" [--json]` nach dem Vorbild von `claude -p`. **Ab hier kann Claude Code deinen Agenten per Kommandozeile aufrufen.** | Callback, danach Generator (`yield`) | offen |
 | 6 | Berechtigungen | eine zentrale Prüfung vor jedem Tool-Aufruf; Modi „fragen", „bearbeiten erlaubt", „nur lesen"; Allow- und Deny-Regeln; „für diese Sitzung erlauben"; Ablehnung geht als Tool-Ergebnis zurück | – | offen |
