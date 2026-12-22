@@ -1,4 +1,5 @@
 """Tests für die Datei-Tools, vor allem: Kommt der Agent aus seinem Ordner heraus?"""
+import os
 import subprocess
 import sys
 import tempfile
@@ -7,7 +8,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 import config
-from datei_tools import datei_lesen, dateien_auflisten, dateien_suchen, pfad_pruefen
+import berechtigungen
+import tools
+from datei_tools import (
+    datei_bearbeiten, datei_lesen, datei_schreiben, dateien_auflisten, dateien_suchen, pfad_pruefen,
+)
 
 
 class DateiToolsTest(unittest.TestCase):
@@ -54,6 +59,58 @@ class DateiToolsTest(unittest.TestCase):
         self.assertIn("notizen/", dateien_auflisten())
         self.assertEqual(dateien_suchen("MILCH"), "notizen/todo.md:1: Milch")
         self.assertEqual(dateien_suchen("gibtsnicht"), "Keine Treffer.")
+
+    def test_schreiben_und_bearbeiten(self):
+        datei_schreiben("neu/a.txt", "eins\nzwei\n")
+        datei_bearbeiten("neu/a.txt", "zwei", "drei")
+        self.assertEqual((self.basis / "neu/a.txt").read_bytes(), b"eins\ndrei\n")
+
+    def test_windows_zeilenenden_bleiben(self):
+        (self.basis / "w.txt").write_bytes(b"a\r\nb\r\nc\r\n")
+        datei_lesen("w.txt")
+        datei_bearbeiten("w.txt", "a\nb", "x\ny")
+        self.assertEqual((self.basis / "w.txt").read_bytes(), b"x\r\ny\r\nc\r\n")
+
+    def test_nur_gelesene_und_unveraenderte_dateien(self):
+        datei = self.basis / "notizen/todo.md"
+        with self.assertRaises(PermissionError):
+            datei_schreiben("notizen/todo.md", "weg")
+        datei_lesen("notizen/todo.md")
+        datei.write_text("vom Benutzer", encoding="utf-8")
+        os.utime(datei, ns=(1, 1))
+        with self.assertRaises(PermissionError):
+            datei_bearbeiten("notizen/todo.md", "vom", "x")
+        self.assertEqual(datei.read_text(encoding="utf-8"), "vom Benutzer")
+
+    def test_bearbeiten_braucht_genau_einen_treffer(self):
+        datei_schreiben("d.txt", "ja ja")
+        for alt in ("ja", "nein", ""):
+            with self.assertRaises(ValueError):
+                datei_bearbeiten("d.txt", alt, "x")
+
+    def test_schreiben_nach_aussen_gesperrt(self):
+        for pfad in ("../x.txt", ".env", ".git/hooks/pre-commit"):
+            with self.assertRaises(PermissionError):
+                datei_schreiben(pfad, "x")
+
+    def test_rueckfrage(self):
+        args = {"pfad": "x.txt", "inhalt": "a\x1b[2Kb"}
+        for eingabe, erlaubt in (("j", True), ("n", False), ("", False), (EOFError(), False)):
+            with patch("builtins.input", side_effect=[eingabe]), patch("builtins.print") as ausgabe:
+                if erlaubt:
+                    berechtigungen.freigeben("datei_schreiben", args)
+                else:
+                    with self.assertRaises(berechtigungen.Abgelehnt):
+                        berechtigungen.freigeben("datei_schreiben", args)
+            self.assertNotIn("\x1b", ausgabe.call_args[0][0])
+        self.assertFalse((self.basis / "x.txt").exists())
+
+    def test_jedes_tool_hat_beschreibung_und_recht(self):
+        beschrieben = {t["function"]["name"] for t in tools.TOOLS}
+        self.assertEqual(beschrieben, set(tools.FUNKTIONEN))
+        self.assertEqual(beschrieben, set(berechtigungen.RECHTE))
+        with self.assertRaises(PermissionError):
+            berechtigungen.freigeben("unbekannt", {})
 
 
 if __name__ == "__main__":

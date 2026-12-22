@@ -40,12 +40,14 @@ class LLM:
         self.tokens_rein = 0
         self.tokens_raus = 0
 
-    def chat_mit_tools(self, nachrichten, tools, funktionen):
+    def chat_mit_tools(self, nachrichten, tools, funktionen, freigeben):
         """Die Agent-Schleife: fragen, Tools ausführen, Ergebnisse zurückgeben, wiederholen.
 
         nachrichten: der ganze Verlauf; wird hier um alle neuen Nachrichten ergänzt
         tools:       Beschreibung der Tools für das Modell (JSON Schema)
         funktionen:  Tool-Name -> Python-Funktion
+        freigeben:   wird vor jedem Tool mit (name, args) aufgerufen und wirft einen
+                     Fehler, wenn das Tool nicht laufen darf
         Gibt die endgültige Antwort als Text zurück.
         """
         eingabe = nachrichten[-1]["content"]
@@ -71,19 +73,18 @@ class LLM:
                 nachrichten.append({"role": "assistant", "content": antwort})
                 return antwort
 
-            # Erst alle Tools ausführen, dann Anfrage und Ergebnisse zusammen
-            # anhängen. Die API verlangt zu jeder tool_call_id genau ein Ergebnis;
-            # so steht nie eine halbe Runde im Verlauf.
+            # Die API verlangt zu jeder tool_call_id genau ein Ergebnis. Darum
+            # steht überall zuerst "Abgebrochen" und wird nach und nach ersetzt.
+            # Bei Strg+C mittendrin ist der Verlauf so trotzdem vollständig, und
+            # das Modell weiß, was schon passiert ist.
             ergebnisse = [
-                {
-                    "role": "tool",
-                    "tool_call_id": tc["id"],
-                    "content": self._tool_ausfuehren(tc, funktionen),
-                }
+                {"role": "tool", "tool_call_id": tc["id"], "content": "Abgebrochen"}
                 for tc in tool_calls
             ]
             nachrichten.append(self._assistant_nachricht(antwort, tool_calls))
             nachrichten.extend(ergebnisse)
+            for tc, ergebnis in zip(tool_calls, ergebnisse):
+                ergebnis["content"] = self._tool_ausfuehren(tc, funktionen, freigeben)
 
         hinweis = f"Abgebrochen: Grenze von {config.MAX_TOOL_RUNDEN} Tool-Runden erreicht."
         print(f"\n{hinweis}")
@@ -110,17 +111,18 @@ class LLM:
 
     # ---------- Tools ausführen ----------
 
-    def _tool_ausfuehren(self, tc, funktionen):
+    def _tool_ausfuehren(self, tc, funktionen, freigeben):
         """Führt einen Tool-Aufruf aus und gibt immer einen Text zurück.
 
         Fehler beenden das Programm nicht, sondern gehen als Text ans Modell.
         Es kann sich dann selbst korrigieren.
         """
-        print(f"\n[Tool] {tc['name']}({tc['arguments']})")
+        print(f"\n[Tool] {tc['name']}({tc['arguments'][:200]!r})")
         try:
             if tc["name"] not in funktionen:
                 raise ValueError(f"Unbekanntes Tool. Verfügbar: {', '.join(funktionen)}")
             args = self._argumente_lesen(tc["arguments"])
+            freigeben(tc["name"], args)
             # **args verteilt das dict auf die Parameter: {"a": 1} wird zu a=1.
             ergebnis = str(funktionen[tc["name"]](**args))
         except Exception as fehler:

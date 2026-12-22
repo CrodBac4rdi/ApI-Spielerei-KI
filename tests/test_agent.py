@@ -53,7 +53,7 @@ class AgentTest(unittest.TestCase):
     def starte(self, *antworten):
         llm, logs = baue(*antworten)
         verlauf = [{"role": "user", "content": "Frage"}]
-        antwort = llm.chat_mit_tools(verlauf, [], FUNKTIONEN)
+        antwort = llm.chat_mit_tools(verlauf, [], FUNKTIONEN, lambda name, args: None)
         self.pruefe_verlauf(verlauf)
         return antwort, verlauf, logs
 
@@ -88,12 +88,25 @@ class AgentTest(unittest.TestCase):
         self.assertIn("Grenze", antwort)
         self.assertEqual(len(logs), 3)
 
-    def test_abbruch_und_api_fehler_lassen_verlauf_unveraendert(self, _):
+    def test_abbruch_vor_dem_ersten_tool_verwirft_die_eingabe(self, _):
         for fehler in (KeyboardInterrupt(), ConnectionError("weg")):
-            llm, _ = baue(tools(("uhrzeit", "{}")), fehler)
             verlauf = [{"role": "system", "content": "s"}]
-            chat_loop.beantworten("Frage", llm, verlauf)
+            chat_loop.beantworten("Frage", baue(fehler)[0], verlauf)
             self.assertEqual(verlauf, [{"role": "system", "content": "s"}])
+
+    def test_abbruch_nach_einem_tool_behaelt_es_im_verlauf(self, _):
+        verlauf = []
+        chat_loop.beantworten("Frage", baue(tools(("addieren", '{"a": 1, "b": 2}')), KeyboardInterrupt())[0], verlauf)
+        self.pruefe_verlauf(verlauf)
+        self.assertEqual([n["role"] for n in verlauf], ["user", "assistant", "tool", "assistant"])
+
+    def test_strg_c_bei_der_rueckfrage(self, _):
+        verlauf = []
+        antwort = tools(("addieren", '{"a": 1, "b": 2}'), ("addieren", '{"a": 1, "b": 2}'))
+        with patch("chat_loop.freigeben", side_effect=[None, KeyboardInterrupt()]):
+            chat_loop.beantworten("Frage", baue(antwort)[0], verlauf)
+        self.pruefe_verlauf(verlauf)
+        self.assertEqual([n["content"] for n in verlauf[2:4]], ["3", "Abgebrochen"])
 
 
 if __name__ == "__main__":
