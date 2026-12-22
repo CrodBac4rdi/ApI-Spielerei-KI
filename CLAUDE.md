@@ -7,51 +7,33 @@
 
 1. `git status`, `git branch --show-current` und `git log --oneline -5` ausführen und in `docs/lernpfad/README.md` den Abschnitt „Aktueller Stand" lesen. Läuft gerade ein Kapitel, auch dessen Datei `docs/lernpfad/NN-titel.md` mit der Checkliste der Schritte.
 2. Dem User in 2–3 Sätzen sagen: aktuelles Kapitel, zuletzt erledigter Schritt, nächster Schritt, ggf. nicht committete Änderungen.
-3. Fragen, ob es dort weitergeht. Erst dann arbeiten.
+3. Bei „weiter" direkt mit dem nächsten Schritt loslegen.
 
 ## 1. Worum es geht
 
-Ein **Lernprojekt**: Schritt für Schritt entsteht in Python ein eigenes kleines „Claude Code" – ein Agent im Terminal, der Tools benutzt, Dateien liest und bearbeitet, Befehle ausführt, Aufgaben an Unter-Agenten verteilt, sich Dinge merkt und mit Claude Code selbst kommunizieren kann. Das eigentliche Ziel ist **Verstehen**: wie Coding-Agents intern funktionieren, um sie selbst bauen und Claude Code effizienter nutzen zu können. Lernen und Weiterbauen sind gleich wichtig – im Zweifel lieber ein Schritt kleiner und dafür verstanden.
+Ein **Lernprojekt**: Schritt für Schritt entsteht in Python ein eigenes kleines „Claude Code" – ein Agent im Terminal, der Tools benutzt, Dateien liest und bearbeitet, Befehle ausführt, Aufgaben an Unter-Agenten verteilt, sich Dinge merkt und mit Claude Code selbst kommunizieren kann. Das eigentliche Ziel ist **Verstehen**: wie Coding-Agents intern funktionieren, um sie selbst bauen und Claude Code effizienter nutzen zu können. Lernen und Weiterbauen sind gleich wichtig.
 
-**Zwei Repos.** Das Handbau-Repo des Users (`C:\Users\Daniel\Desktop\API-Spielerei`, der Ordner über diesem; dieses Repo liegt darin verschachtelt) war bis Commit `d390d95` identisch mit diesem. Dieses Repo entwickelt sich ab dort mit Claude weiter. Der User baut danach jedes Kapitel dort im **Coaching-Stil** nach: Er gibt die Kapitel-Anleitung zusammen mit `docs/lernpfad/NACHBAU-PROMPT.md` und seinem eigenen Code in einen Claude-Chat **ohne Zugriff auf dieses Repo**, lässt sich Schritt für Schritt Aufgaben stellen und tippt selbst – gleich oder abgewandelt. Darum muss jede Anleitung für sich allein verständlich sein. Das Handbau-Repo liest oder ändert Claude nur auf ausdrückliche Bitte.
+**Zwei Repos.** Das Handbau-Repo des Users (`C:\Users\Daniel\Desktop\API-Spielerei`, der Ordner über diesem; dieses Repo liegt darin verschachtelt) war bis Commit `d390d95` identisch mit diesem. Dieses Repo entwickelt sich ab dort mit Claude weiter. Der User baut danach jedes Kapitel dort im **Coaching-Stil** nach: Er gibt die Kapitel-Anleitung zusammen mit seinem eigenen Code in einen Claude-Chat **ohne Zugriff auf dieses Repo**, lässt sich Schritt für Schritt Aufgaben stellen und tippt selbst – gleich oder abgewandelt. Darum muss jede Anleitung für sich allein verständlich sein. Das Handbau-Repo liest oder ändert Claude nur auf ausdrückliche Bitte.
 
 ## 2. Wissensstand des Users
 
 - Python: Selbsteinschätzung „nicht wirklich sicher"; Klassen werden besser, alles andere „sehr wackelig". **Nichts voraussetzen** – auch Grundlagen (dict/list, Schleifen, Funktionen, Module/Import) kurz erklären, wo sie vorkommen.
 - Besonders erklärungsbedürftig: Generatoren, Decorators, `async`/`await`, Type Hints, Context Manager (`with`), Exceptions; außerdem HTTP/REST, JSON Schema, Streaming.
 - Git: lernt der User in einem separaten Projekt, hier **kein** Lernthema.
-- **Der Stand ändert sich:** Am Kapitelende fragt Claude, was inzwischen sitzt und was noch wackelt, und passt diese Liste mit OK des Users an. Was sitzt, wird nur noch kurz erwähnt.
-- **Steuerwörter des Users:** „weiter" = nächster Schritt · „tiefer: X" = X ausführlicher, mit Beispiel · „einfacher" = gleicher Inhalt, einfacher erklärt · „kürzer" · „Quiz" = 3 Fragen zum bisherigen Stoff, auch aus früheren Kapiteln.
+- **Der Stand ändert sich:** Sagt der User, dass etwas sitzt, wird es nur noch kurz erwähnt.
+- **Steuerwörter des Users:** „weiter" = nächster Schritt · „tiefer: X" = X ausführlicher, mit Beispiel · „einfacher" = gleicher Inhalt, einfacher erklärt · „kürzer".
 
 ## 3. Arbeitsweise
 
-### Ablauf eines Kapitels
-1. **Planen ohne Code:** Merkzettel zum Kapitel in `docs/lernpfad/README.md` lesen. Im Chat Ziel, Konzepte, Alternativen mit Empfehlung und eine nummerierte Schrittliste vorschlagen. **Auf das OK des Users warten.**
-2. **Plan sichern:** Branch `kapitel/NN-kurzname` von `main` anlegen. Erster Commit: Kapiteldatei mit Ziel, Voraussetzungen, Konzepten und der Schrittliste als Checkliste (`- [ ]`); Status in `docs/lernpfad/README.md` auf „in Arbeit".
-3. **Pro Schritt:** bauen → prüfen (§8) → Kommentare, Kapiteldoku, ggf. Grundlagen/Glossar/ADR, Haken in der Checkliste, „Aktueller Stand" aktualisieren → **ein Commit** und Push (Claude, ohne vorher zu fragen, §6) → im Chat erklären → **anhalten**.
-4. „weiter" oder OK heißt: nächster Schritt. Fragen beantwortet Claude, ohne weiterzubauen. Mehrere Schritte am Stück nur, wenn der User das sagt.
-5. **Abweichungen:** Will der User mitten im Kapitel etwas anderes, kurz einordnen (gehört zum Kapitel / eigenes Kapitel / nur eine Frage) und nachfragen, bevor Code entsteht. Neue Schritte kommen erst in die Checkliste, neue Kapitel in den Fahrplan.
-6. **Kapitelabschluss:** Ausprobieren, Merksätze, Kontrollfragen, Transfer-Übung und Weiterführend fertig schreiben; README, Architektur und §8 aktualisieren; Wissensstand (§2) abfragen; Zusammenfassung zeigen. Erst nach **ausdrücklicher Freigabe**: Merge und Tag (§6), Status „fertig".
+**Bauen steht im Vordergrund.** Der User fragt selbst nach, wenn er zu etwas mehr wissen will.
 
-### Schrittgröße (Schutz vor Überforderung)
-- Pro Schritt höchstens **ein** neues Python-Konzept und **ein** neues Agent-/API-Konzept. Braucht es mehr, wird der Schritt geteilt.
-- Richtwert: 1–2 Dateien, höchstens etwa 50 Zeilen Logik (Kommentare nicht mitgezählt). Nach jedem Schritt ist das Programm lauffähig.
-- Ein wackeliges Konzept aus §2 kommt zuerst isoliert als Mini-Skript `lernen/NN_konzept.py` (höchstens 30 Zeilen, ohne API-Call, direkt ausführbar), erst danach im Projektcode.
-- Umbau (gleiches Verhalten, anderer Aufbau) und neues Verhalten nie im selben Schritt.
+1. Vor einem Kapitel in 2–5 Sätzen sagen, was gebaut wird, dann direkt bauen. Nur anhalten, wenn eine echte Entscheidung beim User liegt.
+2. Zusammenhängende Schritte am Stück bauen, prüfen (§8), je logischer Einheit committen und pushen.
+3. Danach kurz berichten: was der Agent jetzt kann, wie man es ausprobiert, was auffällt. **Keine** Quizfragen, Vorhersagen, Selbsteinschätzungen, Mini-Experimente oder Lernskripte. „tiefer: X" = X genauer erklären.
+4. Am Kapitelende auf Freigabe für den Merge nach `main` warten.
 
-### Erklärung im Chat nach jedem Schritt (kurz, etwa eine Bildschirmseite)
-1. **Was** – 1–2 Sätze
-2. **Warum** – welches Problem es löst, vorher → nachher
-3. **Neu gelernt** – das eine neue Konzept in 3–6 Sätzen, mit Verweis auf `docs/python-grundlagen.md`
-4. **Ausprobieren** – exakter Befehl oder exakte Eingabe und woran man den Erfolg erkennt
-5. **Mini-Experiment oder Frage** – „Ändere X und beobachte Y" oder „Was passiert, wenn …?"; die Auflösung kommt in der nächsten Antwort, der User darf überspringen
-
-Wo möglich **vorher das Problem zeigen** (Fehler provozieren, Log oder `/verlauf` ansehen) und den User eine Vorhersage treffen lassen.
-
-### Grundsätze
-- **Selbst bauen vor Framework.** Frameworks sind Best Practice und als Vergleich erwünscht, sobald das Prinzip sitzt – oder wenn Selbstbauen fürs Lernen zu umständlich wäre; dann vorher fragen.
-- **Einfach vor clever**, keine Abstraktion auf Vorrat. Neue Abhängigkeiten nur mit ADR.
-- **Nachfragen statt raten**, wenn eine Entscheidung beim User liegt.
+- **Selbst bauen vor Framework**; Frameworks später als Vergleich.
+- **Einfach vor clever**, keine Abstraktion auf Vorrat. Neue Abhängigkeiten nur mit Begründung.
 - **Ehrlich berichten:** sagen, was geprüft wurde und was nicht; Fehlschläge offen nennen.
 
 ## 4. Kommentare im Code
@@ -61,7 +43,7 @@ Ziel: Der Code erklärt sich vollständig – auch Python-Grundlagen –, bleibt
 - **Modul-Docstring** je Datei: Aufgabe, Rolle im Gesamtsystem, in welchem Kapitel entstanden bzw. zuletzt wesentlich geändert.
 - **Docstring** je Klasse und Funktion: was, Parameter, Rückgabe, **warum es sie gibt**.
 - **Ablauf-Kommentar** vor jedem längeren Abschnitt: 2–6 Zeilen in Worten, was die folgenden Zeilen gemeinsam tun.
-- **Inline** für Stolperstellen, das Warum und die verwendeten Python-Mittel. Ein Python-Konzept wird in jeder Datei beim ersten Vorkommen in 1–3 Zeilen erklärt, plus Verweis (`# → docs/python-grundlagen.md#generatoren`); die ausführliche Erklärung steht nur dort.
+- **Inline** für Stolperstellen, das Warum und die verwendeten Python-Mittel. Ein Python-Konzept wird in jeder Datei beim ersten Vorkommen in 1–3 Zeilen erklärt.
 - API-/Agent-Konzepte (Rollen `system`/`user`/`assistant`/`tool`, `tool_call_id`, Stream-Chunks, Tokens …) dort erklären, wo sie im Code auftauchen.
 - Keine Kommentare, die nur die Zeile nacherzählen. Wird ein Kommentar länger als der Code, gehört die Erklärung in die Doku.
 - Provider-Spezifisches markieren: `# NVIDIA-spezifisch: …`.
@@ -70,41 +52,13 @@ Ziel: Der Code erklärt sich vollständig – auch Python-Grundlagen –, bleibt
 ## 5. Dokumentation
 
 ```
-README.md                          Überblick, Einrichtung, Starten, Projektstruktur
-docs/architektur.md                aktuelle Architektur mit Mermaid-Diagramm
-docs/python-grundlagen.md          je Python-/Grundlagen-Konzept ein Abschnitt (einzige ausführliche Erklärung)
-docs/glossar.md                    Fachbegriffe (Agent-Loop, Token, tool_call_id …) mit Verweis aufs Kapitel
+README.md                          Überblick, Einrichtung, Befehle, Projektstruktur
 docs/lernpfad/README.md            Fahrplan, Status, aktueller Stand, Baustellen, Merkzettel
-docs/lernpfad/NACHBAU-PROMPT.md    Vorlage für den Coaching-Chat beim Nachbau im Handbau-Repo
-docs/lernpfad/NN-titel.md          ein Kapitel = eine Anleitung
-docs/entscheidungen/README.md      Index der Entscheidungen
-docs/entscheidungen/NNNN-titel.md  Architecture Decision Records (ADR)
-lernen/NN_konzept.py               ausführbare Mini-Beispiele ohne API-Call
+docs/lernpfad/NN-titel.md          ein Kapitel = eine kurze Bauanleitung
+docs/entscheidungen/NNNN-titel.md  nur für echte Weichenstellungen (Kontext, Entscheidung, Alternativen, Folgen)
 ```
 
-**`python-grundlagen.md`**, je Abschnitt: Was ist das? · Mini-Beispiel (→ `lernen/…`) · Wo im Projekt? · Typische Fehler · eingeführt in Kapitel NN. Vor jeder Erklärung dort nachsehen – steht es schon drin, kurz erinnern und verlinken.
-
-**Kapitel-Vorlage** (`docs/lernpfad/NN-titel.md`), jeder Abschnitt knapp:
-1. **Ziel** – was der Agent danach kann, was man lernt
-2. **Voraussetzungen** – *funktional* beschrieben (welche Bausteine müssen existieren, z. B. „eine Schleife, die Tool-Ergebnisse als `role: "tool"` mit `tool_call_id` an den Verlauf hängt"), dazu der Tag des vorigen Kapitels als Referenz
-3. **Konzepte** – neue Ideen; Grundlagen nur verlinken
-4. **Schritte** (Checkliste), je Schritt:
-   - *Aufgabe* (1–3 Sätze, ohne Code) und *Problem vorher* (woran sieht man es?)
-   - *Bauplan*: Datei, Funktion/Klasse mit Signatur, welche Daten wohin fließen – so beschrieben, dass es auch in abweichendem Code umsetzbar ist
-   - *Hinweise*: welche Python-Mittel helfen
-   - *Referenzlösung* in `<details>`: vollständige Funktionen/Klassen mit Dateiname und Einfügestelle; kennzeichnen, was Kernidee und was projektspezifisch ist
-   - *Prüfen*: Befehl/Eingabe und **beobachtbares** Erfolgszeichen (z. B. Zeile `[Tool] …`, Log-Eintrag, grüner Test) – nicht der genaue Modelltext
-   - *Typische Fehler*: Meldung → Ursache → Lösung
-5. **Ausprobieren** – Gesamtdemo des Kapitels
-6. **Merksätze** – 3–5
-7. **Kontrollfragen** – 3–5, Antworten in `<details>`, gern eine Wiederholungsfrage aus früheren Kapiteln
-8. **Transfer-Übung** – eine kleine Abwandlung fürs Handbau-Repo
-9. **Entscheidungen** – Links auf die ADRs
-10. **Weiterführend** – (a) Wie macht es Claude Code? (b) Was bringt ein Framework hier fertig mit, und was hätte man dadurch nicht gelernt? (c) Tipp für die eigene Claude-Code-Nutzung
-
-**ADR-Vorlage:** Status (vorgeschlagen / angenommen / ersetzt durch …), Datum, Kontext, Entscheidung, betrachtete Alternativen (je mit Ablehnungsgrund), Konsequenzen (positiv und negativ). Eine Entscheidung pro Datei, kurz.
-
-**Anleitungen zeigen den Endstand**, nicht den Umweg. Lehrreiche Irrwege kommen als Kasten „Stolperstein" hinein.
+**Kapiteldatei:** höchstens etwa zwei Bildschirmseiten: was der Agent danach kann, je Baustein *Problem → Lösung → Datei/Funktion*, wichtige Entscheidungen mit Grund, wie man es prüft. Sie muss ohne Zugriff auf dieses Repo als Bauanleitung fürs Handbau-Repo taugen.
 
 ## 6. Git
 

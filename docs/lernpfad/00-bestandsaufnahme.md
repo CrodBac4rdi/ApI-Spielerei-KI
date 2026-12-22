@@ -24,15 +24,7 @@ Du lernst dabei: wie der bestehende Agent intern zusammenhängt, und mit Git Bra
 - [x] **Schritt 1 – Kapitel starten:** Tag `basis` auf `d390d95` setzen, Branch `kapitel/00-bestandsaufnahme` anlegen, diese Kapiteldatei committen.
 - [x] **Schritt 2 – Git aufräumen:** `.gitignore` um `arbeitsbereich/` ergänzen, `requirements.txt` auf UTF-8 umstellen. (Tippfehler in `.gitignore` und `__pycache__` aus Git nehmen: schon erledigt in `ce19819`.)
 - [x] **Schritt 3 – Selbsteinschätzung:** jede Datei mit eigenen Worten erklären, Wissensstand festhalten (ohne Code).
-- [ ] **Schritt 4 – `config.py`, `logger.py`, `modelle.py` kommentieren** (Konzept: `with`).
-- [ ] **Schritt 5 – `tools.py` kommentieren** (Konzept: Funktionen als Werte; Tool-Schema).
-- [ ] **Schritt 6 – `llm.py` Teil 1: Klasse `LLM`, `__init__`, `frage()`** (Konzept: Klassen/`self`; Rollen).
-- [ ] **Schritt 7 – `llm.py` Teil 2: `_stream_ausgeben`** (Konzept: Iteration über einen Stream; Chunks).
-- [ ] **Schritt 8 – `llm.py` Teil 3: `chat_mit_tools`** (Konzept: `**kwargs`; Agent-Loop, `tool_call_id`).
-- [ ] **Schritt 9 – `chat_loop.py` kommentieren** (Eingabeschleife, Slash-Befehle, Verlauf).
-- [ ] **Schritt 10 – Rückblick auf die 8 bisherigen Commits** (`git log`, `git show`).
-- [ ] **Schritt 11 – Doku:** README, Architektur, Glossar, ADRs, Nachbau-Prompt.
-- [ ] **Schritt 12 – Abschluss:** Merksätze, Kontrollfragen, Transfer-Übung; Merge und Tag `kapitel-00`.
+Die ursprünglich geplanten Schritte 4–12 (alles einzeln kommentieren, Rückblick, viel Doku) sind auf Wunsch des Users gestrichen. Kommentiert wird jede Datei in Kapitel 1, wenn sie ohnehin umgebaut wird.
 
 In Kapitel 0 wird **kein Verhalten geändert**. Gefundene Schwachstellen werden nur mit `# BAUSTELLE (Kapitel 1): …` markiert.
 
@@ -124,27 +116,3 @@ $zeilen = Get-Content requirements.txt
 </details>
 
 *Prüfen:* Zu jeder Frage mit Note 2 oder 3 weißt du, was in deiner Antwort gefehlt hat.
-
-## 5. Ausprobieren
-
-*(folgt am Kapitelende)*
-
-## 6. Merksätze
-
-*(folgt am Kapitelende)*
-
-## 7. Kontrollfragen
-
-*(folgt am Kapitelende)*
-
-## 8. Transfer-Übung
-
-*(folgt am Kapitelende)*
-
-## 9. Entscheidungen
-
-*(folgt in Schritt 11)*
-
-## 10. Weiterführend
-
-*(folgt am Kapitelende)*
