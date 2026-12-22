@@ -4,7 +4,7 @@ Das ist die **einzige Stelle**, an der der Fortschritt steht. Claude aktualisier
 
 ## Aktueller Stand
 
-Fertig in `main`: Kapitel 0, 1 und 3 (Tag `kapitel-01`), 6 und 7 ([07-dateien-schreiben.md](07-dateien-schreiben.md)) und enge Leitplanken samt Evals ([08-deterministisch.md](08-deterministisch.md); Tags `kapitel-07`, `kapitel-08`). Entschieden: immer Agent, kein Router-Modus. Ebenfalls fertig: Shell-Tool ([09-shell.md](09-shell.md), Tag `kapitel-09`). Gebaut, wartet auf Freigabe zum Merge: Weboberfläche mit Visualisierung ([10-weboberflaeche.md](10-weboberflaeche.md), Branch `kapitel/10-weboberflaeche`). Nächster Schritt: Kontext-Management. Die Kapiteldateien zählen fortlaufend, die Nummern im Fahrplan unten sind die ursprünglichen.
+Fertig in `main`: Kapitel 0, 1 und 3 (Tag `kapitel-01`), 6 und 7 ([07-dateien-schreiben.md](07-dateien-schreiben.md)) und enge Leitplanken samt Evals ([08-deterministisch.md](08-deterministisch.md); Tags `kapitel-07`, `kapitel-08`). Entschieden: immer Agent, kein Router-Modus. Ebenfalls fertig: Shell-Tool ([09-shell.md](09-shell.md), Tag `kapitel-09`). Ebenfalls fertig: Weboberfläche mit Visualisierung und Variablenwerten ([10-weboberflaeche.md](10-weboberflaeche.md), Tag `kapitel-10`). Nächster Schritt: Kontext-Management. Die Kapiteldateien zählen fortlaufend, die Nummern im Fahrplan unten sind die ursprünglichen.
 
 ## Fahrplan
 
