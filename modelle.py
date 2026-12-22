@@ -1,12 +1,7 @@
-import os
-from dotenv import load_dotenv
-from openai import OpenAI
+"""Hilfsskript: listet alle Modelle auf, die der API-Schlüssel nutzen darf."""
+from llm import erstelle_client
 
-load_dotenv()
-client = OpenAI(
-    base_url="https://integrate.api.nvidia.com/v1",
-    api_key=os.environ["NVIDIA_API_KEY"],
-)
-
-for modell in client.models.list():
-    print(modell.id)
+# Nur ausführen, wenn die Datei direkt gestartet wird, nicht beim Import.
+if __name__ == "__main__":
+    for modell in erstelle_client().models.list():
+        print(modell.id)

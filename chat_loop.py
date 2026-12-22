@@ -1,33 +1,74 @@
+"""Terminal-Oberfläche: liest Eingaben, führt Befehle aus und hält den Verlauf."""
 import json
-from llm import LLM
-from tools import TOOLS, FUNKTIONEN
+
 import config
- 
- 
+from llm import LLM
+from tools import FUNKTIONEN, TOOLS, hole_arbeiter
+
+HILFE = """/hilfe    diese Übersicht
+/verlauf  alle Nachrichten anzeigen
+/denken   Denken an- oder ausschalten
+/tokens   Verbrauch dieser Sitzung
+/exit     beenden
+Strg+C    laufende Antwort abbrechen"""
+
+
+def befehl_ausfuehren(eingabe, kopf, nachrichten):
+    """Führt einen Slash-Befehl aus. /exit behandelt die Hauptschleife selbst."""
+    if eingabe == "/hilfe":
+        print(HILFE)
+    elif eingabe == "/verlauf":
+        print(json.dumps(nachrichten, indent=2, ensure_ascii=False))
+    elif eingabe == "/denken":
+        kopf.denken = not kopf.denken
+        print(f"Denken ist jetzt {'an' if kopf.denken else 'aus'}")
+    elif eingabe == "/tokens":
+        for name, modell in (("Kopf", kopf), ("Arbeiter", hole_arbeiter())):
+            print(f"{name}: rein {modell.tokens_rein} | raus {modell.tokens_raus}")
+    else:
+        print(f"{eingabe} ist ein unbekannter Befehl, /hilfe zeigt alle")
+
+
+def beantworten(eingabe, kopf, nachrichten):
+    """Schickt eine Eingabe an den Kopf. Geht etwas schief, bleibt der Verlauf gültig."""
+    # Das Modell hat kein Gedächtnis: Es kennt nur, was in `nachrichten` steht.
+    # Bei Abbruch oder Fehler wird alles ab dieser Eingabe wieder entfernt.
+    stand = len(nachrichten)
+    nachrichten.append({"role": "user", "content": eingabe})
+    try:
+        kopf.chat_mit_tools(nachrichten, TOOLS, FUNKTIONEN)
+    except KeyboardInterrupt:
+        del nachrichten[stand:]
+        print("\n[Abgebrochen, die letzte Eingabe wurde verworfen]")
+    except Exception as fehler:
+        del nachrichten[stand:]
+        print(f"\n[Fehler: {type(fehler).__name__}: {fehler}]")
+        print("[Der Chat läuft weiter, die letzte Eingabe wurde verworfen]")
+
+
 def main():
-    kopf = LLM(config.MODELL_KOPF, denken=config.KOPF_DENKT)
+    try:
+        kopf = LLM(config.MODELL_KOPF, denken=config.KOPF_DENKT)
+    except RuntimeError as fehler:
+        print(fehler)
+        return
     nachrichten = [{"role": "system", "content": config.lade_prompt("kopf")}]
- 
+    print("Bereit. /hilfe zeigt alle Befehle.")
+
     while True:
-        eingabe = input("\nDu: ")
- 
-        if eingabe.startswith("/"):
-            if eingabe == "/exit":
-                break
-            elif eingabe == "/verlauf":
-                print(json.dumps(nachrichten, indent=2, ensure_ascii=False))
-            elif eingabe == "/denken":
-                kopf.denken = not kopf.denken
-                print(f"Denken ist jetzt {kopf.denken}")
-            else:
-                print(f"{eingabe} ist ein unbekannter Befehl")
+        try:
+            eingabe = input("\nDu: ").strip()
+        except (EOFError, KeyboardInterrupt):  # Eingabe zu Ende oder Strg+C
+            break
+        if not eingabe:
             continue
- 
-        nachrichten.append({"role": "user", "content": eingabe})
-        antwort = kopf.chat_mit_tools(nachrichten, TOOLS, FUNKTIONEN)
-        nachrichten.append({"role": "assistant", "content": antwort})
- 
- 
+        if eingabe == "/exit":
+            break
+        if eingabe.startswith("/"):
+            befehl_ausfuehren(eingabe, kopf, nachrichten)
+        else:
+            beantworten(eingabe, kopf, nachrichten)
+
+
 if __name__ == "__main__":
     main()
- 
