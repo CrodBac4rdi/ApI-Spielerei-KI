@@ -38,7 +38,9 @@ Danach bedienst du den Agenten auch im Browser und siehst in einem Gleisbild liv
 | Problem | Lösung | Wo |
 |---|---|---|
 | Der Code allein zeigt nicht, was wirklich drinsteht | `sys.settrace`: Python ruft vor jeder Zeile unsere Funktion auf, sie vergleicht die Variablen mit dem Stand davor. So arbeiten auch Debugger | `web/aufzeichnung.py` |
-| Listen ändern sich später noch | gekürzte Kopie statt Verweis auf das Original | `kopie` |
+| Listen ändern sich später noch. Ein Verweis (in ABAP: Feldsymbol) würde für jeden Schritt den Endstand zeigen | Kopie, aber nur wenn sich der Wert geändert hat. Sonst gilt der vom letzten Schritt weiter | `kopie`, `vergleichen` |
+| `TOOLS` oder `config.SEED` gehören nicht zur Funktion | `ast` findet alle benutzten Namen, die Werte kommen aus `frame.f_globals` | `aussen` |
+| Große Listen vor jeder Zeile zu kopieren dauert ewig | nur bei neuem Schritt, anderer Länge, neuem Objekt oder am Ende der Funktion | `merkmal` |
 | Schleifen erzeugen riesige Mengen | pro Schritt im Diagramm bleibt nur der letzte Wert je Zeile | `merken` |
 | Geheimnisse könnten sichtbar werden | `erstelle_client` und `_umgebung` werden nie aufgezeichnet, bekannte Schlüssel überall ersetzt | `GESPERRT`, `_geheimnisse` |
 

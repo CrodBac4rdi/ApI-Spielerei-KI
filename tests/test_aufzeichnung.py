@@ -10,6 +10,8 @@ from llm import erstelle_client
 from pruefung import argumente_pruefen
 from tests.test_agent import FERTIG, text, tools
 from tests.test_web import sitzung_mit, warte_auf
+from tools import TOOLS
+from web import ablauf
 from web.aufzeichnung import Aufzeichnung, kopie
 
 
@@ -49,6 +51,30 @@ class AufzeichnungTest(unittest.TestCase):
         s.neu()
         self.assertEqual(s.aufzeichnung.lesen(lauf, "tools.py:addieren")["aufrufe"], [])
 
+    def test_konstanten_von_aussen_und_eigenschaften(self):
+        s = sitzung_mit(FERTIG, text("ok"))
+        s.starten("hallo")
+        warte_auf(s, "ende")
+        a = s.aufzeichnung.lesen(0, "chat_loop.py:beantworten")["aufrufe"][0]
+        aussen = {w["name"]: w["verlauf"][-1]["text"] for w in a["werte"] if w["aussen"]}
+        self.assertEqual(set(aussen), {"TOOLS", "FUNKTIONEN"})
+        for tool in TOOLS:  # vollständig, nicht abgeschnitten
+            self.assertIn(tool["function"]["name"], aussen["FUNKTIONEN"])
+            for name, p in tool["function"]["parameters"]["properties"].items():
+                self.assertIn(p["type"], aussen["TOOLS"])
+                self.assertIn(name, aussen["TOOLS"])
+        self.assertNotIn("…", aussen["TOOLS"])
+        schleife = s.aufzeichnung.lesen(0, "llm.py:LLM.chat_mit_tools")["aufrufe"][0]
+        self.assertEqual(werte(schleife, "self.denken"), ["True"])
+        self.assertIn("config.MAX_TOOL_RUNDEN", {w["name"] for w in schleife["werte"]})
+
+    def test_positionen_der_namen_stimmen(self):
+        """Jede markierte Stelle muss im Code wirklich so heißen, auch hinter Umlauten."""
+        for b in ablauf.laden()["code"].values():
+            zeilen = b["code"].split("\n")
+            for zeile, von, bis, name in b["namen"]:
+                self.assertEqual(zeilen[zeile - b["zeile"]][von:bis], name.split(".")[-1], b["ref"])
+
     def test_geheimnisse_tauchen_nie_auf(self):
         with patch.dict(os.environ, {"NVIDIA_API_KEY": "nvapi-geheim-123", "MEIN_TOKEN": "auch-geheim-456"}):
             for funktion in (erstelle_client, shell_tool._umgebung):
@@ -73,7 +99,7 @@ class AufzeichnungTest(unittest.TestCase):
         k = kopie(liste)
         liste.append(2)
         self.assertEqual(k, [1])
-        self.assertLess(len(repr(kopie({"a": ["x" * 9999] * 999}))), 40_000)
+        self.assertLess(len(repr(kopie({"a": ["x" * 9999] * 999}))), 1_000_000)
         self.assertEqual(repr(kopie(object())), "<object>")
 
 

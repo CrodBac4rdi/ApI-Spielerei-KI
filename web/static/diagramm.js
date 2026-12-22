@@ -1,6 +1,6 @@
 // Das Gleisbild: zeichnet den Ablauf, folgt dem Agenten live und spielt Läufe ab.
 import { $, dauer, el } from "./helfer.js";
-import { werteHolen, werteZeigen } from "./variablen.js";
+import { hoverVerbinden, werteHolen, werteZeigen } from "./variablen.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const MINDESTENS_MS = 420;   // so lange bleibt ein Schritt mindestens sichtbar
@@ -45,6 +45,7 @@ export async function starten() {
   toolsZeigen();
   dateienZeigen();
   bedienungVerbinden();
+  hoverVerbinden();
   zeichnen();
 }
 
@@ -325,29 +326,34 @@ function codeZeigen(ref) {
   if (!gleich) aufrufNr = null;
   $("#aufruf").hidden = $("#variablen").hidden = true;
   $("#quelltext figcaption").replaceChildren(el("b", {}, b.name), el("span", {}, b.art === "prompt" ? b.datei : `${b.datei}, Zeile ${b.zeile}`));
-  // Erst einfärben, dann an den Zeilenumbrüchen die Zeilennummern einsetzen.
-  const teile = [];
-  let ab = 0;
+  // Für jedes Zeichen merken, welche Farbe und welche Variable dazugehört. Danach
+  // werden gleiche Nachbarn zu einem Stück zusammengefasst.
+  const zeilen = b.code.split("\n");
+  const farbe = zeilen.map((z) => Array(z.length).fill("")), name = zeilen.map((z) => Array(z.length).fill(""));
   if (b.art !== "prompt") {
     for (const t of b.code.matchAll(MUSTER)) {
-      teile.push(["", b.code.slice(ab, t.index)], [t[1] ? "s" : t[2] ? "k" : "w", t[0]]);
-      ab = t.index + t[0].length;
+      const vorher = b.code.slice(0, t.index).split("\n");
+      let z = vorher.length - 1, s = vorher.at(-1).length;
+      for (const zeichen of t[0]) {
+        if (zeichen === "\n") { z++; s = 0; continue; }
+        for (let i = 0; i < zeichen.length; i++) farbe[z][s++] = t[1] ? "s" : t[2] ? "k" : "w";
+      }
     }
   }
-  teile.push(["", b.code.slice(ab)]);
-  let nr = b.zeile;
-  const breite = String(nr + b.code.split("\n").length).length;
-  const nummer = () => el("span", { className: "nr" }, `${String(nr++).padStart(breite)}  `);
+  for (const [zeile, von, bis, n] of b.namen) name[zeile - b.zeile].fill(n, von, bis);
+  const breite = String(b.zeile + zeilen.length).length;
   pre.style.whiteSpace = b.art === "prompt" ? "pre-wrap" : "pre";
-  const neueZeile = () => el("span", { className: "zeile", "data-zeile": nr }, nummer());
-  let aktuell = neueZeile();
-  pre.replaceChildren(aktuell);
-  for (const [art, text] of teile) {
-    text.split("\n").forEach((zeile, i) => {
-      if (i) { aktuell = neueZeile(); pre.append("\n", aktuell); }
-      if (zeile) aktuell.append(art ? el("span", { className: art }, zeile) : zeile);
-    });
-  }
+  pre.replaceChildren(...zeilen.flatMap((text, z) => {
+    const nr = b.zeile + z;
+    const e = el("span", { className: "zeile", "data-zeile": nr }, el("span", { className: "nr" }, `${String(nr).padStart(breite)}  `));
+    for (let i = 0; i < text.length;) {
+      const f = farbe[z][i], n = name[z][i], ab = i;
+      while (i < text.length && farbe[z][i] === f && name[z][i] === n) i++;
+      const stueck = text.slice(ab, i);
+      e.append(n ? el("span", { className: "v", "data-name": n }, stueck) : f ? el("span", { className: f }, stueck) : stueck);
+    }
+    return z ? ["\n", e] : [e];
+  }));
   pre.scrollTop = gleich ? stelle : 0;
   werteEinblenden(ref).catch(() => { /* ohne Werte bleibt der Code lesbar */ });
   for (const k of document.querySelectorAll(".ref")) k.setAttribute("aria-pressed", String(k.dataset.ref === ref));

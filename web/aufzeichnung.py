@@ -12,9 +12,11 @@ import sys
 import threading
 from pathlib import Path
 from pprint import pformat
+from types import ModuleType, SimpleNamespace
 
 import config
 from shell_tool import GEHEIM
+from web import ablauf
 
 # In diesen Funktionen stehen Geheimnisse in Variablen. Sie bleiben ganz außen vor.
 GESPERRT = {"llm.py:erstelle_client", "shell_tool.py:_umgebung"}
@@ -22,8 +24,9 @@ GESPERRT = {"llm.py:erstelle_client", "shell_tool.py:_umgebung"}
 MAX_LAEUFE = 50              # ältere Nachrichten verlieren ihre Werte
 MAX_AUFRUFE = 200            # pro Funktion und Nachricht
 MAX_ZEILEN = 20_000          # pro Aufruf, danach zählt nur noch das Ergebnis
-MAX_TEXT, MAX_TEXT_INNEN = 5_000, 600
-MAX_ELEMENTE, MAX_TIEFE = 40, 5
+MAX_TEXT, MAX_TEXT_INNEN = 20_000, 4_000
+MAX_ELEMENTE, MAX_TIEFE = 200, 10
+GROSS = 1_500                # ab dieser Textlänge gilt ein Wert als groß
 UNVERAENDERLICH = (str, int, float, bool, type(None))
 
 
@@ -41,6 +44,12 @@ def _geheimnisse():
     """Die Werte aller Umgebungsvariablen, deren Name nach einem Geheimnis klingt."""
     return [wert for name, wert in os.environ.items()
             if len(wert) >= 8 and any(wort in name.upper() for wort in GEHEIM)]
+
+
+def _offen(wert):
+    """Darf man in dieses Objekt hineinsehen? Nur eigene Objekte und die Antworten der API."""
+    modul = type(wert).__module__
+    return modul in {"llm", "logger"} or modul.startswith("openai.types") or isinstance(wert, SimpleNamespace)
 
 
 def kopie(wert, geheim=(), tiefe=0):
@@ -77,10 +86,9 @@ def kopie(wert, geheim=(), tiefe=0):
         return neu if isinstance(wert, list) else _Kurz("{" + ", ".join(sorted(map(repr, neu))) + "}" if neu else "set()")
     if callable(wert) and hasattr(wert, "__name__"):
         return _Kurz(f"<Funktion {wert.__name__}>")
-    # Eigene Objekte wie LLM: die einfachen Eigenschaften dazu, der Rest bleibt weg.
-    if type(wert).__module__ in {"llm", "logger"}:
-        einfach = {k: v for k, v in vars(wert).items() if isinstance(v, UNVERAENDERLICH)}
-        return _Kurz(f"{type(wert).__name__}({', '.join(f'{k}={kopie(v, geheim, 1)!r}' for k, v in einfach.items())})")
+    if _offen(wert):
+        teile = ", ".join(f"{k}={kopie(v, geheim, tiefe + 1)!r}" for k, v in vars(wert).items())
+        return _Kurz(f"{type(wert).__name__}({teile})")
     return _Kurz(f"<{type(wert).__name__}>")
 
 
@@ -91,6 +99,7 @@ class _Aufruf:
         self.start, self.ende = start, None
         # (Zeile, Variable) -> Liste von (Schritt, Typ, Kopie)
         self.werte = {}
+        self.aussen = set()    # Namen, die nicht zur Funktion gehören, etwa TOOLS
         self.laeufe = {}       # Zeile -> wie oft ausgeführt
         self.gekuerzt = False
 
@@ -101,6 +110,7 @@ class Aufzeichnung:
         self._laeufe = {}      # Nummer der Eingabe -> {Funktion -> [Aufrufe]}
         self._aktuell = {}
         self._sperre = threading.Lock()
+        self._namen = ablauf.namen_je_funktion()
         self._dateien = {}     # Pfad, wie Python ihn nennt -> Dateiname oder None
 
     def neuer_lauf(self, nr):
@@ -153,12 +163,12 @@ class Aufzeichnung:
                 return None
             aufruf = _Aufruf(self.schritt)
             aufrufe.append(aufruf)
-        return self._zeilen_verfolger(frame, aufruf)
+        return self._zeilen_verfolger(frame, aufruf, self._namen.get(ref, ()))
 
-    def _zeilen_verfolger(self, frame, aufruf):
+    def _zeilen_verfolger(self, frame, aufruf, namen):
         """Baut die Funktion, die Python vor jeder Zeile dieses Aufrufs ruft."""
         geheim = _geheimnisse()
-        bekannt = {}           # Variable -> (Original oder None, Text der Kopie)
+        bekannt = {}           # Variable -> (Original oder None, Text der Kopie, Merkmal)
         zeile = frame.f_code.co_firstlineno
         gezaehlt = 0
         fehler_offen = False
@@ -173,23 +183,53 @@ class Aufzeichnung:
             else:
                 verlauf.append(eintrag)
 
-        def vergleichen(variablen):
+        def vergleichen(variablen, alles=False):
             for name, wert in variablen.items():
                 alt = bekannt.get(name)
                 fest = isinstance(wert, UNVERAENDERLICH)
                 if alt and fest and alt[0] is wert:
                     continue
+                # Große Listen vor jeder Zeile neu zu kopieren wäre viel zu langsam.
+                # Darum nur, wenn sich eines dieser Merkmale geändert hat.
+                merkmal = (id(wert), self.schritt, len(wert) if hasattr(wert, "__len__") else 0)
+                if alt and not fest and not alles and len(alt[1]) > GROSS and alt[2] == merkmal:
+                    continue
                 inhalt = kopie(wert, geheim)
                 text = repr(inhalt)
                 if alt is None or alt[1] != text:
                     merken(name, wert, inhalt)
-                bekannt[name] = (wert if fest else None, text)
+                bekannt[name] = (wert if fest else None, text, merkmal)
+
+        code = frame.f_code
+        eigene = {*code.co_varnames, *code.co_cellvars, *code.co_freevars}
+        # "self.denken" -> ("self.denken", "self", "denken")
+        mit_punkt = [(n, *n.split(".")) for n in namen if "." in n]
+        eigenschaften = [t for t in mit_punkt if t[1] in eigene]
+
+        def innen(frame):
+            """Die Variablen der Funktion und die benutzten Eigenschaften ihrer Objekte."""
+            alle = dict(frame.f_locals)
+            for name, objekt, eigenschaft in eigenschaften:
+                # vars() liest nur, was gespeichert ist, und führt keinen Code aus.
+                if _offen(alle.get(objekt)) and eigenschaft in vars(alle[objekt]):
+                    alle[name] = vars(alle[objekt])[eigenschaft]
+            return alle
+
+        def aussen(frame):
+            """Was die Funktion von außerhalb benutzt: Konstanten wie TOOLS oder config.SEED."""
+            alle = {n: frame.f_globals[n] for n in namen if n not in eigene and n in frame.f_globals}
+            if frame.f_globals.get("config") is config:
+                alle |= {n: vars(config)[teil] for n, basis, teil in mit_punkt if basis == "config" and teil in vars(config)}
+            # Module, Klassen und Funktionen sind keine Daten, ihr Code steht woanders.
+            alle = {n: w for n, w in alle.items() if not callable(w) and not isinstance(w, ModuleType)}
+            aufruf.aussen.update(alle)
+            return alle
 
         def verfolgen(frame, art, wert):
             # nonlocal: Diese Variablen gehören der äußeren Funktion.
             nonlocal zeile, gezaehlt, fehler_offen
             with self._sperre:
-                vergleichen(dict(frame.f_locals))
+                vergleichen(innen(frame), alles=art == "return")
                 if art == "line":
                     zeile = frame.f_lineno
                     aufruf.laeufe[zeile] = aufruf.laeufe.get(zeile, 0) + 1
@@ -204,21 +244,23 @@ class Aufzeichnung:
                 elif art == "return":
                     if not fehler_offen:
                         merken("return", wert, kopie(wert, geheim))
+                    vergleichen(aussen(frame), alles=True)  # könnte sich geändert haben, etwa _gelesen
                     aufruf.ende = self.schritt
             return verfolgen
 
-        vergleichen(dict(frame.f_locals))  # die Parameter stehen schon beim Start fest
+        vergleichen(innen(frame))  # die Parameter stehen schon beim Start fest
+        vergleichen(aussen(frame))
         return verfolgen
 
     def lesen(self, lauf, ref):
         """Alle Aufrufe einer Funktion bei einer Nachricht, fertig für den Browser."""
         with self._sperre:
-            roh = [(a.start, a.ende, a.gekuerzt, dict(a.laeufe), [(k, list(v)) for k, v in a.werte.items()])
+            roh = [(set(a.aussen), a.start, a.ende, a.gekuerzt, dict(a.laeufe), [(k, list(v)) for k, v in a.werte.items()])
                    for a in self._laeufe.get(lauf, {}).get(ref, [])]
         return {"gesperrt": ref in GESPERRT, "aufrufe": [{
             "start": start, "ende": ende, "gekuerzt": gekuerzt, "laeufe": laeufe,
-            "werte": [{"zeile": zeile, "name": name, "verlauf": [
+            "werte": [{"zeile": zeile, "name": name, "aussen": name in aussen, "verlauf": [
                 {"schritt": s, "typ": typ, "kurz": repr(inhalt)[:120],
                  "text": inhalt if isinstance(inhalt, str) else pformat(inhalt, width=90, sort_dicts=False)}
                 for s, typ, inhalt in verlauf]} for (zeile, name), verlauf in werte],
-        } for start, ende, gekuerzt, laeufe, werte in roh]}
+        } for aussen, start, ende, gekuerzt, laeufe, werte in roh]}
