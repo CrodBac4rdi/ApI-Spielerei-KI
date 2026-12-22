@@ -1,8 +1,9 @@
-"""Datei-Tools: lesen, auflisten und suchen, nur innerhalb von arbeitsbereich/.
+"""Datei-Tools: lesen, suchen, schreiben und bearbeiten, nur innerhalb von arbeitsbereich/.
 
 Jeder Zugriff geht durch pfad_pruefen(). Fehler werden als Exception geworfen;
 die Agent-Schleife in llm.py gibt sie als Text ans Modell weiter.
 """
+from difflib import unified_diff
 from fnmatch import fnmatch
 from itertools import islice
 
@@ -58,6 +59,7 @@ def datei_lesen(pfad, ab_zeile=1, anzahl=200):
     # Eine Zeile mehr verrät, ob danach noch etwas kommt.
     with open(ziel, encoding="utf-8", errors="replace") as f:
         zeilen = list(islice(f, ab_zeile - 1, ab_zeile + anzahl))
+    _merken(ziel)
     if not zeilen:
         return "Keine Zeilen in diesem Bereich."
     ausgabe = [f"{nr}: {zeile.rstrip()}" for nr, zeile in enumerate(zeilen[:anzahl], ab_zeile)]
@@ -97,3 +99,99 @@ def dateien_suchen(text, pfad="."):
                 if len(treffer) >= config.MAX_TREFFER:
                     return "\n".join(treffer) + "\n[weitere Treffer möglich]"
     return "\n".join(treffer) or "Keine Treffer."
+
+
+# ---------- Schreiben ----------
+# Jedes Tool hat zwei Teile: _plane_... prüft alles und berechnet das Ergebnis,
+# ohne etwas zu ändern. Vorschau und Ausführung benutzen denselben Plan.
+
+# Merkt sich zu jeder gelesenen Datei ihren Stand (Zeit der letzten Änderung).
+_gelesen = {}
+
+
+def _merken(ziel):
+    _gelesen[ziel] = ziel.stat().st_mtime_ns
+
+
+def _laden(ziel, pfad):
+    """Gibt (Text, Zeilenende) zurück. Nur, wenn das Modell den aktuellen Stand kennt."""
+    if ziel not in _gelesen:
+        raise PermissionError(f"Lies {pfad} zuerst mit datei_lesen.")
+    if _gelesen[ziel] != ziel.stat().st_mtime_ns:
+        raise PermissionError(f"{pfad} wurde inzwischen geändert. Lies die Datei neu.")
+    text = ziel.read_bytes().decode("utf-8")
+    # Windows beendet Zeilen mit \r\n, das Modell schreibt \n. Intern rechnen wir
+    # mit \n und stellen beim Speichern das alte Zeilenende wieder her.
+    # Bei gemischten Zeilenenden bleibt der Text, wie er ist.
+    if "\n" in text and text.count("\r\n") == text.count("\n"):
+        return text.replace("\r\n", "\n"), "\r\n"
+    return text, "\n"
+
+
+def _speichern(ziel, text, zeilenende):
+    if zeilenende != "\n":
+        text = text.replace("\n", zeilenende)
+    ziel.parent.mkdir(parents=True, exist_ok=True)
+    ziel.write_bytes(text.encode("utf-8"))
+    _merken(ziel)
+
+
+def _diff(pfad, alt, neu):
+    """Unterschied zwischen zwei Texten: - fällt weg, + kommt dazu."""
+    zeilen = unified_diff(alt.split("\n"), neu.split("\n"), "vorher", "nachher", lineterm="")
+    return f"Datei: {pfad}\n" + "\n".join(zeilen)
+
+
+def _plane_schreiben(pfad, inhalt):
+    ziel = pfad_pruefen(pfad)
+    if len(inhalt) > config.MAX_SCHREIB_ZEICHEN:
+        raise ValueError(f"Höchstens {config.MAX_SCHREIB_ZEICHEN} Zeichen pro Datei.")
+    if ziel.is_dir():
+        raise IsADirectoryError(f"{pfad} ist ein Ordner.")
+    alt, zeilenende = _laden(ziel, pfad) if ziel.exists() else ("", "\n")
+    if ziel.exists() and alt == inhalt:
+        raise ValueError("Der Inhalt ist schon genau so.")
+    return ziel, alt, inhalt, zeilenende
+
+
+def _plane_bearbeiten(pfad, alt, neu):
+    ziel = pfad_pruefen(pfad)
+    if not ziel.is_file():
+        raise FileNotFoundError(f"{pfad} ist keine Datei.")
+    text, zeilenende = _laden(ziel, pfad)
+    if not alt or alt == neu:
+        raise ValueError("alt darf nicht leer und nicht gleich neu sein.")
+    # Genau ein Treffer: Sonst wäre unklar, welche Stelle gemeint ist.
+    anzahl = text.count(alt)
+    if anzahl != 1:
+        raise ValueError(f"alt kommt {anzahl}-mal vor, muss aber genau einmal vorkommen. "
+                         "Übernimm den Text exakt, ohne Zeilennummern, mit mehr Umgebung.")
+    ergebnis = text.replace(alt, neu)
+    if len(ergebnis) > config.MAX_SCHREIB_ZEICHEN:
+        raise ValueError(f"Höchstens {config.MAX_SCHREIB_ZEICHEN} Zeichen pro Datei.")
+    return ziel, text, ergebnis, zeilenende
+
+
+def vorschau_schreiben(pfad, inhalt):
+    ziel, alt, neu, _ = _plane_schreiben(pfad, inhalt)
+    art = "ÜBERSCHREIBEN" if ziel.exists() else "NEUE DATEI"
+    return f"{art}\n{_diff(_anzeige(ziel), alt, neu)}"
+
+
+def vorschau_bearbeiten(pfad, alt, neu):
+    ziel, vorher, nachher, _ = _plane_bearbeiten(pfad, alt, neu)
+    return f"BEARBEITEN\n{_diff(_anzeige(ziel), vorher, nachher)}"
+
+
+def datei_schreiben(pfad, inhalt):
+    """Legt eine Datei an oder ersetzt ihren ganzen Inhalt."""
+    ziel, _, neu, zeilenende = _plane_schreiben(pfad, inhalt)
+    _speichern(ziel, neu, zeilenende)
+    return f"{_anzeige(ziel)} gespeichert. Erledigt, nicht wiederholen."
+
+
+def datei_bearbeiten(pfad, alt, neu):
+    """Ersetzt eine genau einmal vorkommende Textstelle."""
+    ziel, _, nachher, zeilenende = _plane_bearbeiten(pfad, alt, neu)
+    _speichern(ziel, nachher, zeilenende)
+    return f"{_anzeige(ziel)} geändert. Erledigt, nicht wiederholen."

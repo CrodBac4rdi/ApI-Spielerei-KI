@@ -1,0 +1,56 @@
+"""Türsteher vor jedem Tool-Aufruf. Hier entscheidet der Code, nie das Modell.
+
+Jedes Tool braucht einen Eintrag in RECHTE. Was dort fehlt, ist verboten.
+"""
+from datei_tools import vorschau_bearbeiten, vorschau_schreiben
+
+FREI = "frei"        # läuft ohne Rückfrage
+FRAGEN = "fragen"    # läuft erst nach einem "j" im Terminal
+
+RECHTE = {
+    "uhrzeit": FREI,
+    "addieren": FREI,
+    "frage_arbeiter": FREI,
+    "datei_lesen": FREI,
+    "dateien_auflisten": FREI,
+    "dateien_suchen": FREI,
+    "datei_schreiben": FRAGEN,
+    "datei_bearbeiten": FRAGEN,
+}
+
+# Zeigt, was ein Tool tun wird, ohne es zu tun.
+VORSCHAU = {
+    "datei_schreiben": vorschau_schreiben,
+    "datei_bearbeiten": vorschau_bearbeiten,
+}
+
+
+class Abgelehnt(Exception):
+    """Der Benutzer hat die Aktion nicht erlaubt."""
+
+
+def _sichtbar(text):
+    """Macht unsichtbare Zeichen sichtbar.
+
+    Steuerzeichen könnten sonst Zeilen im Terminal überschreiben. Dann würdest du
+    etwas anderes bestätigen, als wirklich passiert.
+    """
+    return "".join(z if z.isprintable() or z in "\n\t" else f"\\u{ord(z):04x}" for z in text)
+
+
+def freigeben(name, args):
+    """Kehrt zurück, wenn das Tool laufen darf. Sonst wird ein Fehler geworfen."""
+    recht = RECHTE.get(name)
+    if recht == FREI:
+        return
+    if recht != FRAGEN:
+        raise PermissionError(f"{name} ist nicht freigegeben.")
+
+    # Ungültige Aufrufe scheitern schon in der Vorschau, dann wird nicht gefragt.
+    print("\n" + _sichtbar(VORSCHAU[name](**args)))
+    try:
+        antwort = input("\nAusführen? [j/N] ").strip().lower()
+    except EOFError:  # niemand da, der bestätigen kann
+        antwort = ""
+    if antwort not in ("j", "ja"):
+        raise Abgelehnt("Der Benutzer hat das abgelehnt. Versuche es nicht erneut, frag nach.")

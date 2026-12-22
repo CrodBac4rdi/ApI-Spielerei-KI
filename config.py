@@ -27,6 +27,7 @@ ARBEITSBEREICH = BASIS / "arbeitsbereich"
 MAX_LESE_ZEILEN = 500           # pro Aufruf von datei_lesen
 MAX_TREFFER = 50                # pro Aufruf von dateien_suchen
 MAX_SUCH_BYTES = 1_000_000      # größere Dateien überspringt die Suche
+MAX_SCHREIB_ZEICHEN = 100_000
 
 # Logging
 LOG_PFAD = BASIS / "logs" / "calls.jsonl"

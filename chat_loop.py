@@ -2,6 +2,7 @@
 import json
 
 import config
+from berechtigungen import freigeben
 from llm import LLM
 from tools import FUNKTIONEN, TOOLS, hole_arbeiter
 
@@ -29,21 +30,31 @@ def befehl_ausfuehren(eingabe, kopf, nachrichten):
         print(f"{eingabe} ist ein unbekannter Befehl, /hilfe zeigt alle")
 
 
+def aufraeumen(nachrichten, stand):
+    """Bringt den Verlauf nach einem Abbruch in Ordnung.
+
+    Liefen schon Tools, bleiben sie im Verlauf: Vielleicht wurde eine Datei
+    geändert, und das Modell muss davon wissen. Sonst wird die Eingabe verworfen.
+    """
+    if len(nachrichten) > stand + 1:
+        nachrichten.append({"role": "assistant", "content": "[Antwort abgebrochen]"})
+    else:
+        del nachrichten[stand:]
+
+
 def beantworten(eingabe, kopf, nachrichten):
     """Schickt eine Eingabe an den Kopf. Geht etwas schief, bleibt der Verlauf gültig."""
     # Das Modell hat kein Gedächtnis: Es kennt nur, was in `nachrichten` steht.
-    # Bei Abbruch oder Fehler wird alles ab dieser Eingabe wieder entfernt.
     stand = len(nachrichten)
     nachrichten.append({"role": "user", "content": eingabe})
     try:
-        kopf.chat_mit_tools(nachrichten, TOOLS, FUNKTIONEN)
+        kopf.chat_mit_tools(nachrichten, TOOLS, FUNKTIONEN, freigeben)
     except KeyboardInterrupt:
-        del nachrichten[stand:]
-        print("\n[Abgebrochen, die letzte Eingabe wurde verworfen]")
+        aufraeumen(nachrichten, stand)
+        print("\n[Abgebrochen]")
     except Exception as fehler:
-        del nachrichten[stand:]
+        aufraeumen(nachrichten, stand)
         print(f"\n[Fehler: {type(fehler).__name__}: {fehler}]")
-        print("[Der Chat läuft weiter, die letzte Eingabe wurde verworfen]")
 
 
 def main():

@@ -1,6 +1,6 @@
 # Eigener KI-Agent
 
-Ein kleines „Claude Code" zum Selberbauen: ein Agent im Terminal, der Tools benutzt und Dateien liest. Er läuft mit Nemotron über die NVIDIA-API, ohne Agent-Framework.
+Ein kleines „Claude Code" zum Selberbauen: ein Agent im Terminal, der Tools benutzt und Dateien liest und bearbeitet. Er läuft mit Nemotron über die NVIDIA-API, ohne Agent-Framework.
 
 ## Einrichten (PowerShell)
 
@@ -27,7 +27,7 @@ python chat_loop.py
 | `/exit` | beenden |
 | Strg+C | laufende Antwort abbrechen |
 
-Dateien, die der Agent lesen soll, kommen in den Ordner `arbeitsbereich/`. Alles außerhalb ist für ihn gesperrt.
+Der Agent arbeitet nur im Ordner `arbeitsbereich/`, alles außerhalb ist für ihn gesperrt. Lesen darf er frei. Vor jeder Änderung zeigt er den Unterschied an und wartet auf dein `j`.
 
 ## Aufbau
 
@@ -36,7 +36,8 @@ Dateien, die der Agent lesen soll, kommen in den Ordner `arbeitsbereich/`. Alles
 | `chat_loop.py` | Terminal-Oberfläche, hält den Verlauf |
 | `llm.py` | API-Calls, Streaming, Agent-Schleife |
 | `tools.py` | Tools und ihre Beschreibung für das Modell |
-| `datei_tools.py` | Dateien lesen, auflisten, suchen; Pfadprüfung |
+| `datei_tools.py` | Dateien lesen, suchen, schreiben, bearbeiten; Pfadprüfung |
+| `berechtigungen.py` | welches Tool frei ist und welches fragt |
 | `config.py`, `prompts/` | Einstellungen, Grenzen, Systemprompts |
 | `logger.py` | jeder Call als JSON-Zeile in `logs/calls.jsonl` |
 | `modelle.py` | verfügbare Modelle auflisten |

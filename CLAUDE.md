@@ -112,7 +112,8 @@ Auf jede `assistant`-Nachricht mit `tool_calls` folgt für **jede** `tool_call_i
 | `chat_loop.py` | Terminal-Oberfläche: Eingabe, Slash-Befehle (`/exit`, `/verlauf`, `/denken`, `/tokens`, `/hilfe`), hält den Verlauf |
 | `llm.py` | Klasse `LLM`: API-Calls, Streaming, Agent-Loop mit Tool Calls (`chat_mit_tools`), Einzelfrage (`frage`) |
 | `tools.py` | Tool-Funktionen und ihre JSON-Schema-Beschreibungen; `frage_arbeiter` delegiert an das Arbeiter-Modell |
-| `datei_tools.py` | Dateien lesen, auflisten, suchen; `pfad_pruefen()` sichert jeden Zugriff |
+| `datei_tools.py` | Dateien lesen, suchen, schreiben, bearbeiten; `pfad_pruefen()` sichert jeden Zugriff |
+| `berechtigungen.py` | `RECHTE` je Tool und `freigeben()`; jedes neue Tool braucht dort einen Eintrag |
 | `tests/` | Tests mit nachgebautem Modell und Angriffspfaden |
 | `config.py` | zentrale Einstellungen, `lade_prompt()` |
 | `prompts/*.md` | Systemprompts (`kopf`, `arbeiter`) |

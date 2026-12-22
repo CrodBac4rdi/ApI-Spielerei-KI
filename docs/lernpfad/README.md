@@ -4,7 +4,7 @@ Das ist die **einzige Stelle**, an der der Fortschritt steht. Claude aktualisier
 
 ## Aktueller Stand
 
-Kapitel 0, 1 und 3 sind gebaut, Branch `kapitel/01-robustheit`, Anleitung: [01-robustheit.md](01-robustheit.md).. Logs kommen nicht ins Repo, weil es öffentlich ist. Nächster Schritt: Dateien schreiben und bearbeiten, mit Bestätigung im Terminal (Kapitel 6 und 7).
+Kapitel 0, 1 und 3 sind fertig (`main`, Tag `kapitel-01`). Kapitel 6 und 7 sind gebaut, Branch `kapitel/07-dateien-schreiben`, Anleitung: [07-dateien-schreiben.md](07-dateien-schreiben.md); Freigabe für den Merge fehlt. Offene Entscheidung: Router-Modus (das Modell wählt nur aus festen Aktionen, der Code steuert den Ablauf). Getestet: `tool_choice="required"` und `"none"` funktionieren bei NVIDIA; das Modell erfindet aber Parameter für Tools ohne Parameter, Argumente also im Code prüfen.
 
 ## Fahrplan
 
@@ -18,8 +18,8 @@ Ein Vorschlag: Die Reihenfolge ist flexibel, der User entscheidet. Jedes wackeli
 | 3 | Datei-Tools: lesen | lesen (mit Zeilenbereich und Größenlimit), auflisten, suchen in `arbeitsbereich/`, mit Pfadprüfung | `pathlib` | fertig (Tag `kapitel-01`) |
 | 4 | Tests & Type Hints | pytest, ein nachgebautes LLM statt echter API-Calls, ruff; Tests für Pfadprüfung und Verlaufs-Invariante | Type Hints | Tests vorgezogen (`unittest`), Type Hints offen |
 | 5 | Kern, Oberfläche, Headless | Agent-Kern ohne `print`; zweiter Einstieg `-p "Frage" [--json]` nach dem Vorbild von `claude -p`. **Ab hier kann Claude Code deinen Agenten per Kommandozeile aufrufen.** | Callback, danach Generator (`yield`) | offen |
-| 6 | Berechtigungen | eine zentrale Prüfung vor jedem Tool-Aufruf; Modi „fragen", „bearbeiten erlaubt", „nur lesen"; Allow- und Deny-Regeln; „für diese Sitzung erlauben"; Ablehnung geht als Tool-Ergebnis zurück | – | offen |
-| 7 | Datei-Tools: schreiben | schreiben; bearbeiten per **exakter Ersetzung** (der alte Text muss genau einmal vorkommen, die Datei muss vorher gelesen sein); Diff in der Bestätigung | `difflib` | offen |
+| 6 | Berechtigungen | eine zentrale Prüfung vor jedem Tool-Aufruf; Modi „fragen", „bearbeiten erlaubt", „nur lesen"; Allow- und Deny-Regeln; „für diese Sitzung erlauben"; Ablehnung geht als Tool-Ergebnis zurück | – | gebaut; Modi und „immer erlauben" offen |
+| 7 | Datei-Tools: schreiben | schreiben; bearbeiten per **exakter Ersetzung** (der alte Text muss genau einmal vorkommen, die Datei muss vorher gelesen sein); Diff in der Bestätigung | `difflib` | gebaut |
 | 8 | Shell-Tool | Befehle ausführen mit Bestätigung, Timeout, gekürzter Ausgabe, gefilterter Umgebung; der Systemprompt kennt Betriebssystem, Shell, Ordner und Datum | `subprocess` | offen |
 | 9 | Tool-Registry | `@tool` erzeugt das JSON-Schema aus Signatur, Type Hints und Docstring. Erst jetzt, weil es dann viele Tools gibt | Closure → Decorator, `inspect` | offen |
 | 10 | Kontext-Management | Tokens im Verhältnis zum Kontextfenster, Ausgaben kürzen, alten Verlauf zusammenfassen (wie `/compact` in Claude Code), `/clear` | – | offen |

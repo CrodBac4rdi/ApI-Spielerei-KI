@@ -7,7 +7,9 @@ from datetime import datetime
 from functools import cache
 
 import config
-from datei_tools import datei_lesen, dateien_auflisten, dateien_suchen
+from datei_tools import (
+    datei_bearbeiten, datei_lesen, datei_schreiben, dateien_auflisten, dateien_suchen,
+)
 from llm import LLM
 
 
@@ -39,6 +41,8 @@ FUNKTIONEN = {
     "datei_lesen": datei_lesen,
     "dateien_auflisten": dateien_auflisten,
     "dateien_suchen": dateien_suchen,
+    "datei_schreiben": datei_schreiben,
+    "datei_bearbeiten": datei_bearbeiten,
 }
 
 
@@ -127,6 +131,37 @@ TOOLS = [
                     "pfad": {"type": "string", "description": "Nur in diesem Ordner suchen"},
                 },
                 "required": ["text"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "datei_schreiben",
+            "description": "Legt eine neue Textdatei an oder ersetzt eine ganze Datei. Für kleine Änderungen datei_bearbeiten nehmen.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "pfad": {"type": "string", "description": "Relativer Pfad"},
+                    "inhalt": {"type": "string", "description": "Der vollständige neue Inhalt"},
+                },
+                "required": ["pfad", "inhalt"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "datei_bearbeiten",
+            "description": "Ersetzt eine Textstelle in einer Datei. Die Datei muss vorher gelesen sein.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "pfad": {"type": "string", "description": "Relativer Pfad"},
+                    "alt": {"type": "string", "description": "Bisheriger Text, exakt und ohne Zeilennummern. Muss genau einmal vorkommen."},
+                    "neu": {"type": "string", "description": "Der neue Text"},
+                },
+                "required": ["pfad", "alt", "neu"],
             },
         },
     },
