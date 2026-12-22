@@ -4,7 +4,7 @@ Das ist die **einzige Stelle**, an der der Fortschritt steht. Claude aktualisier
 
 ## Aktueller Stand
 
-Kapitel 0 (Bestandsaufnahme) ist in Arbeit, Branch `kapitel/00-bestandsaufnahme`, Anleitung: [00-bestandsaufnahme.md](00-bestandsaufnahme.md). Erledigt: Schritt 1 (Tag `basis`, Branch, Kapiteldatei), Schritt 2 (Git aufräumen). Nächster Schritt: Schritt 3, Selbsteinschätzung. Entschieden: Logs kommen nicht ins Repo, weil es öffentlich ist (`*.jsonl` bleibt ignoriert).
+Kapitel 0 (Bestandsaufnahme) ist in Arbeit, Branch `kapitel/00-bestandsaufnahme`, Anleitung: [00-bestandsaufnahme.md](00-bestandsaufnahme.md). Erledigt: Schritt 1 (Tag `basis`, Branch, Kapiteldatei), Schritt 2 (Git aufräumen), Schritt 3 (Selbsteinschätzung). Nächster Schritt: Schritt 4, `config.py`, `logger.py` und `modelle.py` kommentieren. Entschieden: Logs kommen nicht ins Repo, weil es öffentlich ist (`*.jsonl` bleibt ignoriert).
 
 ## Fahrplan
 

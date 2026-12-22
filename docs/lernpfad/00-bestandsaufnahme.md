@@ -23,7 +23,7 @@ Du lernst dabei: wie der bestehende Agent intern zusammenhängt, und mit Git Bra
 
 - [x] **Schritt 1 – Kapitel starten:** Tag `basis` auf `d390d95` setzen, Branch `kapitel/00-bestandsaufnahme` anlegen, diese Kapiteldatei committen.
 - [x] **Schritt 2 – Git aufräumen:** `.gitignore` um `arbeitsbereich/` ergänzen, `requirements.txt` auf UTF-8 umstellen. (Tippfehler in `.gitignore` und `__pycache__` aus Git nehmen: schon erledigt in `ce19819`.)
-- [ ] **Schritt 3 – Selbsteinschätzung:** jede Datei mit eigenen Worten erklären, Wissensstand festhalten (ohne Code).
+- [x] **Schritt 3 – Selbsteinschätzung:** jede Datei mit eigenen Worten erklären, Wissensstand festhalten (ohne Code).
 - [ ] **Schritt 4 – `config.py`, `logger.py`, `modelle.py` kommentieren** (Konzept: `with`).
 - [ ] **Schritt 5 – `tools.py` kommentieren** (Konzept: Funktionen als Werte; Tool-Schema).
 - [ ] **Schritt 6 – `llm.py` Teil 1: Klasse `LLM`, `__init__`, `frage()`** (Konzept: Klassen/`self`; Rollen).
@@ -95,6 +95,35 @@ $zeilen = Get-Content requirements.txt
 *Typische Fehler:*
 - Der Diff **dieses** Commits zeigt noch einmal „Binary files differ“ → normal, weil die alte Seite des Vergleichs noch UTF-16 ist. Ab dem nächsten Commit ist er lesbar.
 - Eine Datei wird trotz `.gitignore` weiter verfolgt → `.gitignore` wirkt nur auf Dateien, die Git noch nicht kennt. Mit `git rm --cached <datei>` herausnehmen.
+
+### Schritt 3 – Selbsteinschätzung
+
+*Aufgabe:* Jede Frage in ein, zwei Sätzen beantworten, ohne in die Doku zu schauen, und sich eine Note geben: 1 = kann ich erklären, 2 = ungefähr, 3 = unklar. Erst danach mit der Musterantwort vergleichen.
+
+*Problem vorher:* Ohne Selbsttest merkt man nicht, welche Teile des eigenen Codes man nur ungefähr versteht.
+
+| | Frage | Selbst | Nach Vergleich | Darauf achten beim Kommentieren |
+|---|---|---|---|---|
+| A | `config.py`: Warum eine eigene Datei, was macht `lade_prompt`? | 1 | 1 | – |
+| B | `logger.py`: Was machen `with open(...)` und `"a"`? | 1 | 2 | `with` schließt die Datei automatisch |
+| C | `tools.py`: Warum `FUNKTIONEN` und `TOOLS`? | 1 | 2 | `TOOLS` ist die Beschreibung fürs Modell |
+| D | `llm.py`: Was ist `self`, was passiert bei `LLM(...)`? | 1 | 2 | `self` ist das Objekt, nicht die Klasse |
+| E | `llm.py`: Warum setzt `_stream_ausgeben` Stücke zusammen? | 1 | 1 | – |
+| F | `llm.py`: Warum die Schleife in `chat_mit_tools`, wann endet sie? | 1 | 1 | auch ein einzelner Tool-Aufruf braucht eine zweite Runde |
+| G | `chat_loop.py`: Warum immer die ganze Liste `nachrichten`? | 1 | 2 | das Modell hat kein Gedächtnis |
+
+<details><summary>Musterantworten</summary>
+
+- **A:** Alles, was man ändern will, steht an einer Stelle. `lade_prompt` liest einen Prompt aus `prompts/` als Text ein.
+- **B:** `open` öffnet die Datei, `"a"` hängt hinten an, statt zu überschreiben. `with` schließt die Datei am Ende des Blocks automatisch, auch bei einem Fehler.
+- **C:** `TOOLS` bekommt das Modell: Name, Beschreibung und Parameter. `FUNKTIONEN` benutzt nur unser Programm: Es ordnet dem Namen die echte Python-Funktion zu. Das Modell sieht den Code nie und führt nichts selbst aus.
+- **D:** Die Klasse ist der Bauplan, `LLM(...)` baut daraus ein Objekt und ruft `__init__` auf. `self` ist das Objekt, mit dem gerade gearbeitet wird.
+- **E:** Beim Streaming kommt die Antwort in kleinen Stücken (Chunks), auch die Argumente der Tool-Aufrufe.
+- **F:** Nach jedem Tool-Aufruf muss das Modell das Ergebnis sehen, also braucht es eine weitere Anfrage. Schluss ist, wenn eine Antwort keine Tool-Aufrufe mehr enthält.
+- **G:** Das Modell merkt sich zwischen zwei Anfragen nichts. Es kennt nur, was in dieser Anfrage steht.
+</details>
+
+*Prüfen:* Zu jeder Frage mit Note 2 oder 3 weißt du, was in deiner Antwort gefehlt hat.
 
 ## 5. Ausprobieren
 
