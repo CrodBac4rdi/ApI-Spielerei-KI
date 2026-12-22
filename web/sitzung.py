@@ -11,6 +11,8 @@ import time
 
 import chat_loop
 import config
+import datei_tools
+import kontext
 import shell_tool
 from berechtigungen import freigeben
 from llm import LLM
@@ -22,6 +24,9 @@ from web.aufzeichnung import Aufzeichnung
 NACH_DER_ARBEIT = {"fertig", "abgebrochen", "fehler", "ende"}
 # Ereignisse, die im Diagramm ein eigener Schritt sind.
 SCHRITTE = ablauf.schritt_ereignisse()
+
+
+KOMPAKT = "/kompakt"  # der einzige Slash-Befehl, der auch im Browser geht
 
 
 class Beschaeftigt(Exception):
@@ -92,9 +97,12 @@ class Sitzung:
                 self.kopf = LLM(config.MODELL_KOPF, melden=self.melden)
             self.kopf.denken = self.denken
             with self.aufzeichnung:
-                chat_loop.beantworten(text, self.kopf, self.nachrichten, self._freigabe)
+                if text == KOMPAKT:
+                    chat_loop.kompaktieren(self.kopf, self.nachrichten, "befehl")
+                else:
+                    chat_loop.beantworten(text, self.kopf, self.nachrichten, self._freigabe)
         except KeyboardInterrupt:  # Stopp, bevor der Agent angefangen hat
-            self.melden("abgebrochen", verworfen=True)
+            self.melden("abgebrochen", verworfen=text != KOMPAKT)
         except Exception as fehler:  # zum Beispiel: kein API-Schlüssel
             self.melden("fehler", text=str(fehler), verworfen=True)
         finally:
@@ -108,7 +116,9 @@ class Sitzung:
         # Den Arbeiter nur mitzählen, wenn es ihn schon gibt.
         if hole_arbeiter.cache_info().currsize:
             modelle.append(hole_arbeiter())
-        return {"summe_rein": sum(m.tokens_rein for m in modelle),
+        belegt = kontext.belegt(self.kopf, self.nachrichten) if self.kopf else 0
+        return {"belegt": belegt, "budget": config.KONTEXT_BUDGET,
+                "summe_rein": sum(m.tokens_rein for m in modelle),
                 "summe_raus": sum(m.tokens_raus for m in modelle)}
 
     def stoppen(self):
@@ -125,6 +135,7 @@ class Sitzung:
             self._erste_nr += len(self._ereignisse)
             self._ereignisse = []
             self._leeren()
+        datei_tools.vergessen()
         self.aufzeichnung.leeren()
         self._stopp.clear()
         self.melden("neu")

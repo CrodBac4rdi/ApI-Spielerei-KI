@@ -113,10 +113,11 @@ Auf jede `assistant`-Nachricht mit `tool_calls` folgt für **jede** `tool_call_i
 
 | Datei | Rolle |
 |---|---|
-| `chat_loop.py` | Terminal-Oberfläche: Eingabe, Slash-Befehle (`/exit`, `/verlauf`, `/denken`, `/tokens`, `/hilfe`), hält den Verlauf |
+| `chat_loop.py` | Terminal-Oberfläche: Eingabe, Slash-Befehle (`/exit`, `/verlauf`, `/denken`, `/tokens`, `/kontext`, `/kompakt`, `/neu`, `/hilfe`), hält den Verlauf |
 | `anzeige.py` | macht aus Ereignissen des Kerns die Terminal-Ausgabe; in `llm.py` und `tools.py` kein `print` |
 | `web_start.py`, `web/` | Weboberfläche: `server.py` (Zugriffsschutz, API), `sitzung.py` (Agent im Thread, Ereignisse, Freigabe, Stopp), `ablauf.py` + `ablauf.json` (Diagramm), `aufzeichnung.py` (Variablenwerte per `sys.settrace`; Funktionen mit Geheimnissen in Variablen gehören dort in `GESPERRT`), `static/` (Seite ohne Framework) |
 | `llm.py` | Klasse `LLM`: API-Calls, Streaming, Agent-Loop mit Tool Calls (`chat_mit_tools`), Einzelfrage (`frage`) |
+| `kontext.py` | Füllstand schätzen (`belegt`), alte Tool-Ergebnisse kürzen, Verlauf zusammenfassen; Grenzen in `config.py`. Wer Inhalte aus dem Verlauf entfernt, muss `datei_tools.vergessen` aufrufen |
 | `tools.py` | Tool-Funktionen und ihre JSON-Schema-Beschreibungen; `frage_arbeiter` delegiert an das Arbeiter-Modell |
 | `datei_tools.py` | Dateien lesen, suchen, schreiben, bearbeiten; `pfad_pruefen()` sichert jeden Zugriff |
 | `shell_tool.py` | PowerShell-Befehl mit Timeout und gefilterter Umgebung; in `RECHTE` immer `FRAGEN` |
@@ -125,7 +126,7 @@ Auf jede `assistant`-Nachricht mit `tool_calls` folgt für **jede** `tool_call_i
 | `berechtigungen.py` | `RECHTE` je Tool und `freigeben()`; jedes neue Tool braucht dort einen Eintrag |
 | `tests/` | Tests mit nachgebautem Modell und Angriffspfaden |
 | `config.py` | zentrale Einstellungen, `lade_prompt()` |
-| `prompts/*.md` | Systemprompts (`kopf`, `arbeiter`) |
+| `prompts/*.md` | Systemprompts (`kopf`, `arbeiter`, `zusammenfassen`) |
 | `logger.py` | schreibt jeden Call als JSON-Zeile nach `logs/calls.jsonl` |
 | `modelle.py` | Hilfsskript: verfügbare Modelle auflisten |
 

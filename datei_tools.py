@@ -113,6 +113,22 @@ def _merken(ziel):
     _gelesen[ziel] = ziel.stat().st_mtime_ns
 
 
+def vergessen(pfade=None):
+    """Das Modell kennt diese Dateien nicht mehr (ohne Angabe: alle).
+
+    Nötig, wenn ihr Inhalt aus dem Verlauf fällt. Sonst könnte das Modell eine Datei
+    überschreiben, an deren Inhalt es sich gar nicht mehr erinnert.
+    """
+    if pfade is None:
+        _gelesen.clear()
+        return
+    for pfad in pfade:
+        try:
+            _gelesen.pop(pfad_pruefen(pfad), None)
+        except (OSError, TypeError, ValueError):
+            pass  # der Aufruf war schon damals ungültig
+
+
 def _laden(ziel, pfad):
     """Gibt (Text, Zeilenende) zurück. Nur, wenn das Modell den aktuellen Stand kennt."""
     if ziel not in _gelesen:

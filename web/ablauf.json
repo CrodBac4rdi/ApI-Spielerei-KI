@@ -8,11 +8,23 @@
         {"text": "Deine Eingabe wird als Nachricht mit der Rolle „user“ angehängt. Geht später etwas schief, stellt dieselbe Funktion einen gültigen Verlauf wieder her.", "code": ["chat_loop.py:beantworten", "chat_loop.py:aufraeumen"]},
         {"text": "Ganz vorn im Verlauf steht immer der Systemprompt: wer der Agent ist, wo er arbeitet und welches Datum heute ist.", "code": ["config.py:systemprompt", "config.py:lade_prompt", "prompts/kopf.md"]},
         {"text": "Die Website startet den Agenten in einem eigenen Thread. Im Terminal macht das die Hauptschleife.", "code": ["chat_loop.py:main"]},
-        {"text": "Slash-Befehle wie /tokens gibt es nur im Terminal. Sie gehen nie ans Modell.", "code": ["chat_loop.py:befehl_ausfuehren"]}
+        {"text": "Slash-Befehle wie /tokens gibt es nur im Terminal, im Browser geht nur /kompakt. Sie gehen nie ans Modell.", "code": ["chat_loop.py:befehl_ausfuehren"]}
       ]
     },
     {
-      "id": "modell", "name": "Modell wählt", "x": 290, "y": 200, "label": "unten",
+      "id": "kontext", "name": "Platz schaffen", "x": 190, "y": 310, "label": "unten",
+      "kurz": "Nur wenn der Verlauf zu voll wird: Altes wird gekürzt oder zusammengefasst.",
+      "text": "Jede Anfrage schickt den ganzen Verlauf mit, und der wächst ständig. Darum hat er ein Budget. Ab der Hälfte verlieren alte Tool-Ergebnisse ihren Inhalt, das kostet nichts. Ab drei Vierteln fasst das Modell alles vor deiner letzten Frage zusammen. Meistens ist genug Platz, dann fährt der Agent hier vorbei.",
+      "schritte": [
+        {"text": "Alte, lange Tool-Ergebnisse werden gekürzt. Die Nachricht selbst bleibt stehen, denn zu jedem Aufruf muss es ein Ergebnis geben.", "code": ["kontext.py:kuerzen", "config.py:KUERZEN_AB", "config.py:ERGEBNISSE_BEHALTEN"]},
+        {"text": "Das Modell fasst alles vor der letzten Frage zusammen, und diese eine Nachricht ersetzt den alten Verlauf. So funktioniert auch /compact in Claude Code.", "code": ["kontext.py:zusammenfassen", "kontext.py:_als_text", "prompts/zusammenfassen.md", "llm.py:LLM.frage", "config.py:ZUSAMMENFASSEN_AB"]},
+        {"text": "Wie voll es ist, schätzt der Code: letzte Messung der API plus alles, was seitdem dazukam.", "code": ["kontext.py:belegt", "kontext.py:zeichen", "kontext.py:voll", "config.py:KONTEXT_BUDGET"]},
+        {"text": "Was aus dem Verlauf fällt, kennt das Modell nicht mehr. Solche Dateien muss es vor dem Ändern neu lesen.", "code": ["kontext.py:_dateien_vergessen", "datei_tools.py:vergessen"]},
+        {"text": "Geht das Zusammenfassen schief, läuft alles mit dem alten Verlauf weiter.", "code": ["chat_loop.py:kompaktieren"]}
+      ]
+    },
+    {
+      "id": "modell", "name": "Modell wählt", "x": 290, "y": 200, "label": "oben",
       "kurz": "Das Modell bekommt den ganzen Verlauf und muss ein Tool wählen.",
       "text": "Jede Runde schickt der Code den kompletten Verlauf und die Liste der Tools zum Modell. Das Modell darf hier keinen Text antworten, es muss ein Tool wählen. Ist es fertig, wählt es das Tool „abschliessen“.",
       "schritte": [
@@ -88,6 +100,9 @@
     }
   ],
   "gleise": [
+    {"von": "eingabe", "nach": "kontext", "d": "M80 200 H100 L150 250 V270 L190 310", "wann": "Der Verlauf ist zu drei Vierteln voll oder du hast „Zusammenfassen“ gedrückt"},
+    {"von": "kontext", "nach": "modell", "d": "M190 310 H230 L290 250 V200", "wann": "Platz ist geschaffen"},
+    {"von": "verlauf", "nach": "kontext", "d": "M370 90 H190 L150 130 V270 L190 310", "wann": "Der Verlauf ist halb voll: alte Ergebnisse werden gekürzt"},
     {"von": "eingabe", "nach": "modell", "d": "M80 200 H290", "wann": "Immer"},
     {"von": "modell", "nach": "pruefung", "d": "M290 200 H450", "wann": "Das Modell hat ein Tool gewählt"},
     {"von": "pruefung", "nach": "freigabe", "d": "M450 200 H630", "wann": "Alles in Ordnung"},
@@ -102,13 +117,22 @@
     {"von": "antwort", "nach": "fertig", "d": "M840 310 H950", "wann": "Immer"}
   ],
   "gleisbett": [
-    "M80 200 H820", "M820 200 H860 L900 160 V130 L860 90 H370", "M370 90 H190 L150 130 V160 L190 200",
-    "M450 200 V130 L410 90", "M630 200 V130 L590 90", "M330 200 L440 310 H950", "M690 200 L800 310", "M370 90 V240"
+    {"linie": "neben", "d": "M450 200 V130 L410 90 H370"},
+    {"linie": "neben", "d": "M630 200 V130 L590 90 H370"},
+    {"linie": "neben", "d": "M370 90 V240 L440 310 H840"},
+    {"linie": "platz", "d": "M80 200 H100 L150 250 V270 L190 310"},
+    {"linie": "platz", "d": "M370 90 H190 L150 130 V270 L190 310"},
+    {"linie": "platz", "d": "M190 310 H230 L290 250 V200"},
+    {"linie": "antwort", "d": "M630 200 H690 L800 310 H840"},
+    {"linie": "antwort", "d": "M290 200 H330 L440 310 H950"},
+    {"linie": "zurueck", "d": "M820 200 H860 L900 160 V130 L860 90 H190 L150 130 V160 L190 200 H290"},
+    {"linie": "hin", "d": "M80 200 H820"}
   ],
   "ereignisse": {
     "eingabe": "eingabe", "anfrage": "modell", "denken": null, "text": null, "anfrage_ende": null,
     "tool_gewaehlt": "pruefung", "freigabe": "freigabe", "frage": "freigabe", "frage_beantwortet": "freigabe",
-    "tool_start": "tool", "tool_ende": "verlauf", "tool_fehler": "verlauf", "abschluss": null,
+    "tool_start": "tool", "kompakt_start": "kontext", "kompakt_ende": null, "kompakt_fehler": null, "gekuerzt": "kontext",
+    "tool_ende": "verlauf", "tool_fehler": "verlauf", "abschluss": null,
     "fertig": "fertig", "abgebrochen": "fertig", "fehler": "fertig", "ende": null, "neu": null
   }
 }

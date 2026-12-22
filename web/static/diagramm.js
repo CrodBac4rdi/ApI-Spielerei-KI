@@ -1,4 +1,4 @@
-// Das Gleisbild: zeichnet den Ablauf, folgt dem Agenten live und spielt Läufe ab.
+// Der Linienplan: zeichnet den Ablauf, folgt dem Agenten live und spielt Läufe ab.
 import { $, dauer, el } from "./helfer.js";
 import { hoverVerbinden, werteHolen, werteZeigen } from "./variablen.js";
 
@@ -24,6 +24,22 @@ const svg = (name, attribute, ...kinder) => {
 };
 
 // ---------- Zeichnen ----------
+// Macht aus den Ecken eines Wegs weiche Kurven. In ablauf.json stehen nur gerade
+// Stücke (M, H, V, L), die lassen sich leichter von Hand schreiben.
+function rund(d, radius = 20) {
+  let x = 0, y = 0;
+  const p = [...d.matchAll(/([MHVL])([\d.]+)(?: ([\d.]+))?/g)].map(([, art, a, b]) => {
+    if (art === "H") x = +a; else if (art === "V") y = +a; else { x = +a; y = +b; }
+    return [x, y];
+  });
+  const zu = ([ax, ay], [bx, by]) => {  // Punkt auf dem Weg von a nach b, höchstens bis zur Mitte
+    const l = Math.hypot(bx - ax, by - ay), t = Math.min(radius, l / 2) / l;
+    return `${ax + (bx - ax) * t} ${ay + (by - ay) * t}`;
+  };
+  return p.map((q, i) => (i === 0 ? `M${q[0]} ${q[1]}` : i === p.length - 1 ? `L${q[0]} ${q[1]}`
+    : `L${zu(q, p[i - 1])} Q${q[0]} ${q[1]} ${zu(q, p[i + 1])}`)).join(" ");
+}
+
 export async function starten() {
   const antwort = await fetch("/api/ablauf");
   if (!antwort.ok) throw new Error(await antwort.text());
@@ -32,10 +48,9 @@ export async function starten() {
 
   // Das Gleisbett ist jedes Stück Gleis genau einmal. Darüber liegen die Wege, die
   // sich Stücke teilen dürfen: Sie sind unsichtbar, bis dort etwas fährt.
-  for (const d of plan.gleisbett) bild.append(svg("path", { class: "gleis", d }));
-  for (const d of plan.gleisbett) bild.append(svg("path", { class: "schlitz", d }));
+  for (const g of plan.gleisbett) bild.append(svg("path", { class: `gleis linie-${g.linie}`, d: rund(g.d) }));
   for (const g of plan.gleise) {
-    const schlitz = svg("path", { class: "weg", d: g.d });
+    const schlitz = svg("path", { class: "weg", d: rund(g.d) });
     bild.append(schlitz);
     gleise.set(`${g.von}>${g.nach}`, { daten: g, schlitz });
   }
@@ -57,8 +72,8 @@ function stationZeichnen(s) {
     svg("circle", { class: "punkt", cx: s.x, cy: s.y, r: 14 }), name, zusatz);
   if (s.signal) {
     g.append(svg("g", { class: "signal" },
-      svg("path", { d: `M${s.x + 42} ${s.y - 12} V${s.y - 40}`, stroke: "#17201b", "stroke-width": 4 }),
-      svg("rect", { x: s.x + 31, y: s.y - 78, width: 22, height: 40, rx: 4, fill: "#17201b" }),
+      svg("path", { d: `M${s.x + 42} ${s.y - 12} V${s.y - 40}`, class: "mast" }),
+      svg("rect", { x: s.x + 31, y: s.y - 78, width: 22, height: 40, rx: 11, class: "kasten" }),
       svg("circle", { class: "lampe oben", cx: s.x + 42, cy: s.y - 68, r: 6 }),
       svg("circle", { class: "lampe unten", cx: s.x + 42, cy: s.y - 49, r: 6 }),
       svg("text", { x: s.x + 62, y: s.y - 52 })));
@@ -103,6 +118,7 @@ export function ereignis(e) {
   if (e.art === "ende") l.ende = e.zeit;
   else if (e.art === "abschluss") l.grund = e.grund;
   else if (e.art === "anfrage_ende" && letzter) letzter.anfrageEnde = e;
+  else if (["kompakt_ende", "kompakt_fehler"].includes(e.art) && letzter) letzter.kompakt = e;
   else if (e.art === "frage" && letzter) letzter.frage = e;
   else if (e.art === "frage_beantwortet" && letzter) letzter.erlaubt = e.erlaubt;
   else if (e.art === "tool_fehler" && e.typ === "Abgelehnt" && letzter) letzter.abgelehnt = e.text;
@@ -175,6 +191,7 @@ function zeichnen(bewegt = false) {
 }
 
 function zusatzText(s) {
+  if (s.id === "kontext") return s.e.art === "gekuerzt" ? "kürzt" : "fasst zusammen";
   if (s.id === "modell") return `Runde ${s.e.runde}`;
   if (s.id === "verlauf") return s.e.art === "tool_fehler" ? "Fehler" : "ok";
   return s.e.name ?? "";
@@ -233,6 +250,8 @@ function stationZeigen(s) {
   if (!quelle && s) passendenCodeSuchen(st);
 }
 
+const zahl = (n) => n.toLocaleString("de-DE");
+
 // Was in genau diesem Lauf an dieser Station passiert ist.
 function laufDaten(s) {
   const e = s.e, kasten = el("section", { className: "lauf" }, el("h3", {}, "In diesem Lauf"));
@@ -245,11 +264,19 @@ function laufDaten(s) {
     if (a && a.tokens_rein !== null) {
       kasten.append(el("p", {}, `${a.tokens_rein.toLocaleString("de-DE")} Tokens rein, ${a.tokens_raus.toLocaleString("de-DE")} raus, davon ${a.tokens_denken.toLocaleString("de-DE")} fürs Denken.`));
     }
+    if (e.budget) kasten.append(el("p", {}, `Das Budget für den Verlauf ist damit etwa zu ${Math.round((a?.tokens_rein ?? e.belegt) / e.budget * 100)} % belegt.`));
     e.nachrichten.forEach((n, i) => {
       const inhalt = n.tool_calls ? n.tool_calls.map((t) => `${t.function.name}(${t.function.arguments})`).join("\n") : n.content;
       kasten.append(el("details", { className: s.bisher && i >= s.bisher ? "nachricht neu" : "nachricht" },
         el("summary", {}, el("b", {}, n.role), ` ${inhalt.replace(/\s+/g, " ").slice(0, 60)}`), el("pre", {}, inhalt)));
     });
+  } else if (e.art === "gekuerzt") {
+    kasten.append(el("p", {}, `${e.anzahl} alte Tool-Ergebnisse gekürzt: etwa ${zahl(e.vorher)} Tokens vorher, ${zahl(e.nachher)} danach.`));
+  } else if (e.art === "kompakt_start") {
+    const k = s.kompakt;
+    kasten.append(el("p", {}, `${e.grund === "automatisch" ? "Das Budget war fast voll, darum fasst" : "Auf deinen Wunsch fasst"} das Modell ${e.anzahl} alte Nachrichten zusammen.`));
+    if (k?.art === "kompakt_ende") kasten.append(el("p", {}, `Etwa ${zahl(k.vorher)} Tokens vorher, ${zahl(k.nachher)} danach. Das bleibt übrig:`), el("pre", {}, k.text));
+    else if (k) kasten.append(el("p", {}, k.text));
   } else if (e.art === "eingabe") kasten.append(el("pre", {}, e.text));
   else if (e.art === "tool_gewaehlt") kasten.append(el("p", {}, `Das Modell möchte ${e.name} mit diesen Angaben:`), el("pre", {}, e.argumente || "{}"));
   else if (e.art === "freigabe") {

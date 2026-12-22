@@ -4,7 +4,7 @@ Das ist die **einzige Stelle**, an der der Fortschritt steht. Claude aktualisier
 
 ## Aktueller Stand
 
-Fertig in `main`: Kapitel 0, 1 und 3 (Tag `kapitel-01`), 6 und 7 ([07-dateien-schreiben.md](07-dateien-schreiben.md)) und enge Leitplanken samt Evals ([08-deterministisch.md](08-deterministisch.md); Tags `kapitel-07`, `kapitel-08`). Entschieden: immer Agent, kein Router-Modus. Ebenfalls fertig: Shell-Tool ([09-shell.md](09-shell.md), Tag `kapitel-09`). Ebenfalls fertig: Weboberfläche mit Visualisierung und Variablenwerten ([10-weboberflaeche.md](10-weboberflaeche.md), Tag `kapitel-10`). Nächster Schritt: Kontext-Management. Die Kapiteldateien zählen fortlaufend, die Nummern im Fahrplan unten sind die ursprünglichen.
+Fertig in `main`: Kapitel 0, 1 und 3 (Tag `kapitel-01`), 6 und 7 ([07-dateien-schreiben.md](07-dateien-schreiben.md)) und enge Leitplanken samt Evals ([08-deterministisch.md](08-deterministisch.md); Tags `kapitel-07`, `kapitel-08`). Entschieden: immer Agent, kein Router-Modus. Ebenfalls fertig: Shell-Tool ([09-shell.md](09-shell.md), Tag `kapitel-09`). Ebenfalls fertig: Weboberfläche mit Visualisierung und Variablenwerten ([10-weboberflaeche.md](10-weboberflaeche.md), Tag `kapitel-10`). Gebaut, wartet auf Freigabe zum Merge: Kontext-Management und neues Design ([11-kontext.md](11-kontext.md), Branch `kapitel/11-kontext`). Nächster Schritt danach: Sitzungen & Gedächtnis. Die Kapiteldateien zählen fortlaufend, die Nummern im Fahrplan unten sind die ursprünglichen.
 
 ## Fahrplan
 
@@ -22,7 +22,7 @@ Ein Vorschlag: Die Reihenfolge ist flexibel, der User entscheidet. Jedes wackeli
 | 7 | Datei-Tools: schreiben | schreiben; bearbeiten per **exakter Ersetzung** (der alte Text muss genau einmal vorkommen, die Datei muss vorher gelesen sein); Diff in der Bestätigung | `difflib` | fertig (Tag `kapitel-07`) |
 | 8 | Shell-Tool | Befehle ausführen mit Bestätigung, Timeout, gekürzter Ausgabe, gefilterter Umgebung; der Systemprompt kennt Betriebssystem, Shell, Ordner und Datum | `subprocess` | fertig (Tag `kapitel-09`) |
 | 9 | Tool-Registry | `@tool` erzeugt das JSON-Schema aus Signatur, Type Hints und Docstring. Erst jetzt, weil es dann viele Tools gibt | Closure → Decorator, `inspect` | offen |
-| 10 | Kontext-Management | Tokens im Verhältnis zum Kontextfenster, Ausgaben kürzen, alten Verlauf zusammenfassen (wie `/compact` in Claude Code), `/clear` | – | offen |
+| 10 | Kontext-Management | Tokens im Verhältnis zum Kontextfenster, Ausgaben kürzen, alten Verlauf zusammenfassen (wie `/compact` in Claude Code), `/clear` | – | gebaut (Kapiteldatei 11) |
 | 11 | Sitzungen & Gedächtnis | Verlauf speichern und laden; Projekt-Gedächtnisdatei (wie CLAUDE.md) | JSON-Dateien lesen und schreiben | offen |
 | 12 | Planung | Todo-Liste als Tool; Plan-Modus (= nur lesen) | – | offen |
 | 13 | Hooks | eigene Skripte vor und nach Tool-Aufrufen (Aktion blockieren, Datei formatieren), Vorbild PreToolUse/PostToolUse | – | offen |

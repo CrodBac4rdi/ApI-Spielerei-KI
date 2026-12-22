@@ -13,6 +13,7 @@ from dotenv import load_dotenv
 from openai import OpenAI
 
 import config
+import kontext
 from anzeige import im_terminal
 from berechtigungen import FRAGEN, RECHTE, Abgelehnt
 from logger import CallLogger
@@ -85,6 +86,8 @@ class LLM:
         self.logger = logger or CallLogger(config.LOG_PFAD)
         self.tokens_rein = 0
         self.tokens_raus = 0
+        # Letzte Messung der API: (Tokens, Zeichen des Verlaufs). Siehe kontext.belegt.
+        self.gemessen = (0, 0)
 
     def chat_mit_tools(self, nachrichten, tools, funktionen, freigeben):
         """Die Agent-Schleife. Das Modell wählt, der Code steuert.
@@ -110,6 +113,10 @@ class LLM:
         grund = "grenze"       # gilt, wenn die Schleife ohne break zu Ende läuft
 
         for runde in range(1, config.MAX_TOOL_RUNDEN + 1):
+            # Wird es eng, verlieren alte Tool-Ergebnisse ihren Inhalt. Danach darf
+            # das Modell dieselbe Datei auch noch einmal lesen.
+            if kontext.kuerzen(self, nachrichten):
+                gelungen.clear()
             _, tool_calls = self._anfrage(
                 nachrichten, [*tools, ABSCHLIESSEN], "required", self.denken, eingabe, runde)
 
@@ -197,7 +204,8 @@ class LLM:
         # zeigen, was das Modell in genau dieser Runde zu sehen bekam.
         self.melden("anfrage", modell=self.model, runde=runde, wahl=wahl, denken=denken,
                     nachrichten=[dict(n) for n in nachrichten],
-                    tools=[t["function"]["name"] for t in tools])
+                    tools=[t["function"]["name"] for t in tools],
+                    belegt=kontext.belegt(self, nachrichten), budget=config.KONTEXT_BUDGET)
         start = time.time()
         completion = self.client.chat.completions.create(
             model=self.model,
@@ -212,12 +220,17 @@ class LLM:
         )
         antwort, reasoning, usage, tool_calls = self._stream_ausgeben(completion, text_zeigen=wahl == "none")
         self._tokens_zaehlen(usage)
+        if usage:
+            self.gemessen = (usage.prompt_tokens, kontext.zeichen(nachrichten))
         self._tokens_melden(usage, time.time() - start)
         self._loggen(eingabe, reasoning, antwort, usage, start, tool_calls, runde)
         return antwort, tool_calls
 
-    def frage(self, text, system=None):
-        """Stellt eine einzelne Frage ohne Verlauf, Tools und Streaming."""
+    def frage(self, text, system=None, denken=None):
+        """Stellt eine einzelne Frage ohne Verlauf, Tools und Streaming.
+
+        denken: überschreibt die Einstellung des Modells für diese eine Frage.
+        """
         nachrichten = []
         if system:
             nachrichten.append({"role": "system", "content": system})
@@ -229,7 +242,7 @@ class LLM:
             messages=nachrichten,
             temperature=config.TEMPERATUR,
             seed=config.SEED,
-            extra_body=self._extra_body(self.denken),
+            extra_body=self._extra_body(self.denken if denken is None else denken),
         )
         msg = antwort.choices[0].message
         self._tokens_zaehlen(antwort.usage)

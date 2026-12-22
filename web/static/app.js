@@ -59,7 +59,7 @@ function arbeitet(an) {
   $("#senden").hidden = an;
   $("#stopp").hidden = !an;
   $("#stopp").disabled = false;
-  $("#neu").disabled = an;
+  $("#neu").disabled = $("#kompakt").disabled = an;
 }
 
 function vorschauBauen(text) {
@@ -107,6 +107,15 @@ function toolStand(id, stand, text, ergebnis) {
   if (ergebnis !== undefined) t.append(el("pre", {}, ergebnis));
 }
 
+// Wie voll der Verlauf ist. Ab der Hälfte wird gekürzt, ab drei Vierteln zusammengefasst.
+function fuellstand(belegt, budget) {
+  const anteil = Math.min(100, Math.round((belegt / budget) * 100));
+  $("#kontext-text").textContent = belegt ? `Verlauf ${anteil} % voll` : "Verlauf leer";
+  $("#kontext").title = belegt ? `Etwa ${belegt.toLocaleString("de-DE")} von ${budget.toLocaleString("de-DE")} Tokens` : "";
+  $("#fuellung").style.width = `${anteil}%`;
+  $("#balken").dataset.stand = anteil >= 75 ? "voll" : anteil >= 50 ? "halb" : "";
+}
+
 const VERWORFEN = " Deine Nachricht wurde aus dem Verlauf genommen.";
 
 // Zu jedem Ereignis des Agenten eine Funktion. Neue, unbekannte Ereignisse stören nicht.
@@ -115,6 +124,7 @@ const ZEIGEN = {
     for (const kind of [...$("#verlauf").children]) if (kind.id !== "leer") kind.remove();
     $("#leer").hidden = false;
     offeneFrage = null;
+    fuellstand(0, 1);
   },
   eingabe(e) {
     $("#leer").hidden = true;
@@ -126,8 +136,20 @@ const ZEIGEN = {
   },
   anfrage(e) {
     runde.nr = e.runde;
+    fuellstand(e.belegt, e.budget);
     status("arbeitet", e.wahl === "none" ? "Formuliert die Antwort …" : `Wählt ein Tool, Runde ${e.runde} …`);
   },
+  gekuerzt(e) {
+    anhaengen(el("p", { className: "notiz" }, `Platz geschaffen: ${e.anzahl} alte Tool-Ergebnisse gekürzt.`));
+  },
+  kompakt_start() { status("arbeitet", "Fasst den Verlauf zusammen …"); },
+  kompakt_ende(e) {
+    anhaengen(el("details", { className: "tool" },
+      el("summary", {}, el("b", {}, "Verlauf zusammengefasst"), " ",
+        el("span", { className: "stand" }, `${e.anzahl} Nachrichten, etwa ${(e.vorher - e.nachher).toLocaleString("de-DE")} Tokens gespart`)),
+      el("pre", {}, e.text)));
+  },
+  kompakt_fehler(e) { anhaengen(el("p", { className: "notiz" }, `Nicht zusammengefasst. ${e.text}`)); },
   denken(e) {
     if (e.erster) {
       runde.denken = el("p");
@@ -177,6 +199,7 @@ const ZEIGEN = {
     }
     const z = (n) => n.toLocaleString("de-DE");
     $("#tokens").textContent = `${z(e.summe_rein)} Tokens rein, ${z(e.summe_raus)} raus`;
+    fuellstand(e.belegt, e.budget);
     arbeitet(false);
     status("bereit", "Bereit");
   },
@@ -194,8 +217,8 @@ function hoehe() {
 async function senden(text) {
   melden("");
   if (laeuft || !text.trim()) return;
-  if (text.trim().startsWith("/")) {
-    melden("Slash-Befehle gibt es nur im Terminal. Hier findest du alles oben in der Leiste.");
+  if (text.trim().startsWith("/") && text.trim() !== "/kompakt") {
+    melden("Im Browser gibt es nur den Befehl /kompakt. Hier findest du alles oben in der Leiste.");
     return;
   }
   try {
@@ -217,6 +240,7 @@ $("#stopp").addEventListener("click", () => {
   status("arbeitet", "Stoppt …");
   schicken("/api/stopp").catch((f) => melden(f.message));
 });
+$("#kompakt").addEventListener("click", () => schicken("/api/nachricht", { text: "/kompakt" }).catch((f) => melden(f.message)));
 $("#neu").addEventListener("click", () => schicken("/api/neu").catch((f) => melden(f.message)));
 $("#denken").addEventListener("change", (e) => schicken("/api/denken", { an: e.target.checked }).catch((f) => melden(f.message)));
 for (const text of BEISPIELE) {

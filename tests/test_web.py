@@ -95,6 +95,28 @@ class SitzungTest(unittest.TestCase):
             warte_auf(s, "ende")
         self.assertFalse(s.laeuft)
 
+    def test_kompakt_aus_dem_browser(self):
+        s = sitzung_mit(FERTIG, text("eins" * 200), FERTIG, text("zwei"))
+        for frage in ("a", "b", "/kompakt"):
+            ab = len(s.ereignisse_ab(0))
+            with patch.object(s.kopf, "frage", return_value="- kurz"):
+                s.starten(frage)
+                warte_auf(s, "ende", ab)
+        self.assertEqual(warte_auf(s, "kompakt_ende")["text"], "- kurz")
+        self.assertEqual([n["role"] for n in s.nachrichten], ["system", "user", "assistant", "user", "assistant"])
+
+    def test_stopp_beim_zusammenfassen_aendert_nichts(self):
+        s = sitzung_mit(FERTIG, text("eins" * 200), FERTIG, text("zwei"))
+        for frage in ("a", "b"):
+            ab = len(s.ereignisse_ab(0))
+            s.starten(frage)
+            warte_auf(s, "ende", ab)
+        vorher = list(s.nachrichten)
+        with patch.object(s.kopf, "frage", side_effect=lambda *a, **k: s.stoppen() or "- kurz"):
+            s.starten("/kompakt")
+            self.assertFalse(warte_auf(s, "abgebrochen")["verworfen"])
+        self.assertEqual(s.nachrichten, vorher)
+
     def test_neu_leert_den_verlauf_und_zaehlt_weiter(self):
         s = sitzung_mit(FERTIG, text("hallo"))
         s.starten("hallo")
@@ -158,7 +180,7 @@ class AblaufTest(unittest.TestCase):
 
     def test_jedes_ereignis_ist_eingeordnet(self):
         gemeldet = set()
-        for datei in ("llm.py", "chat_loop.py", "web/sitzung.py"):
+        for datei in ("llm.py", "chat_loop.py", "kontext.py", "web/sitzung.py"):
             gemeldet |= set(re.findall(r'melden\("(\w+)"', (config.BASIS / datei).read_text(encoding="utf-8")))
         self.assertEqual(gemeldet, set(self.plan["ereignisse"]))
 

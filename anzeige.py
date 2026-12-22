@@ -31,6 +31,15 @@ def im_terminal(art, **daten):
         print(f"[Arbeiter] {daten['args']['aufgabe']}")
     elif art == "tool_fehler":
         print(f"[{daten['text']}]")
+    elif art == "gekuerzt":
+        print(f"\n[Platz geschaffen: {daten['anzahl']} alte Ergebnisse gekürzt, "
+              f"etwa {daten['vorher']} -> {daten['nachher']} Tokens]")
+    elif art == "kompakt_start":
+        print(f"\n[Fasse {daten['anzahl']} alte Nachrichten zusammen ...]")
+    elif art == "kompakt_ende":
+        print(f"{daten['text']}\n[Zusammengefasst: etwa {daten['vorher']} -> {daten['nachher']} Tokens]")
+    elif art == "kompakt_fehler":
+        print(f"[Nicht zusammengefasst: {daten['text']}]")
     elif art == "fertig" and daten["protokoll"]:
         # Das Protokoll kommt vom Code, nicht vom Modell. Behauptet die Antwort
         # etwas anderes, stimmt das Protokoll.

@@ -33,6 +33,17 @@ MAX_FEHLER_IN_FOLGE = 3         # danach muss der Agent antworten
 MAX_TOOL_RUNDEN = 20            # Anfragen pro Eingabe, danach ist Schluss
 MAX_AUSGABE_ZEICHEN = 10_000    # längere Tool-Ergebnisse werden gekürzt
 
+# Kontext: So viele Tokens darf der Verlauf brauchen. Das ist unser eigenes Budget,
+# das Modell könnte viel mehr. Aber jede Anfrage schickt alles noch einmal mit, und
+# in einem langen Verlauf übersieht das Modell leichter etwas.
+KONTEXT_BUDGET = 32_000
+KUERZEN_AB = 0.5                # ab halb voll: alte Tool-Ergebnisse kürzen
+ZUSAMMENFASSEN_AB = 0.75        # ab drei Vierteln: alten Verlauf zusammenfassen
+ERGEBNISSE_BEHALTEN = 3         # die neuesten Tool-Ergebnisse bleiben vollständig
+KURZ_ZEICHEN = 300              # so viel bleibt von einem gekürzten Ergebnis
+PROTOKOLL_ZEICHEN = 1_500       # pro Tool-Ergebnis in der Vorlage zum Zusammenfassen
+ZEICHEN_PRO_TOKEN = 3.5         # Faustregel für Deutsch, nur zum Schätzen
+
 # Datei-Tools: Nur in diesem Ordner darf der Agent arbeiten.
 ARBEITSBEREICH = BASIS / "arbeitsbereich"
 MAX_LESE_ZEILEN = 500           # pro Aufruf von datei_lesen

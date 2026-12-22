@@ -57,7 +57,7 @@ class AufzeichnungTest(unittest.TestCase):
         warte_auf(s, "ende")
         a = s.aufzeichnung.lesen(0, "chat_loop.py:beantworten")["aufrufe"][0]
         aussen = {w["name"]: w["verlauf"][-1]["text"] for w in a["werte"] if w["aussen"]}
-        self.assertEqual(set(aussen), {"TOOLS", "FUNKTIONEN"})
+        self.assertEqual(set(aussen), {"TOOLS", "FUNKTIONEN", "config.ZUSAMMENFASSEN_AB"})
         for tool in TOOLS:  # vollständig, nicht abgeschnitten
             self.assertIn(tool["function"]["name"], aussen["FUNKTIONEN"])
             for name, p in tool["function"]["parameters"]["properties"].items():

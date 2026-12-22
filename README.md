@@ -19,7 +19,7 @@ python web_start.py    # im Browser, mit Visualisierung
 python chat_loop.py    # im Terminal
 ```
 
-Im Browser zeigt der Tab **Visualisierung** als Gleisbild, welchen Weg deine Nachricht nimmt. Drüberfahren erklärt eine Station, ein Klick zeigt Details und Code. Unter dem Code steht, was bei deiner Nachricht wirklich in den Variablen war, im Code siehst du es beim Drüberfahren. Fertige Läufe kannst du abspielen.
+Im Browser zeigt der Tab **Visualisierung** als Linienplan, welchen Weg deine Nachricht nimmt. Drüberfahren erklärt eine Station, ein Klick zeigt Details und Code. Unter dem Code steht, was bei deiner Nachricht wirklich in den Variablen war, im Code siehst du es beim Drüberfahren. Fertige Läufe kannst du abspielen.
 
 Im Terminal gibt es diese Befehle:
 
@@ -29,6 +29,9 @@ Im Terminal gibt es diese Befehle:
 | `/verlauf` | alle Nachrichten anzeigen |
 | `/denken` | Denken an- oder ausschalten |
 | `/tokens` | Verbrauch der Sitzung |
+| `/kontext` | wie voll der Verlauf ist |
+| `/kompakt` | alten Verlauf zusammenfassen (im Browser: Knopf „Zusammenfassen“) |
+| `/neu` | Verlauf leeren |
 | `/exit` | beenden |
 | Strg+C | laufende Antwort abbrechen |
 
@@ -44,6 +47,7 @@ Die Datei-Tools arbeiten nur im Ordner `arbeitsbereich/`, alles außerhalb ist g
 | `web_start.py`, `web/` | Weboberfläche: Server, Sitzung, Diagramm |
 | `anzeige.py` | macht aus den Meldungen des Agenten Text im Terminal |
 | `llm.py` | API-Calls, Streaming, Agent-Schleife |
+| `kontext.py` | hält den Verlauf klein: messen, kürzen, zusammenfassen |
 | `tools.py` | Tools und ihre Beschreibung für das Modell |
 | `datei_tools.py` | Dateien lesen, suchen, schreiben, bearbeiten; Pfadprüfung |
 | `shell_tool.py` | PowerShell-Befehle ausführen |

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#cbd4c8">
+<meta name="theme-color" content="#ffffff">
 <title>Agent</title>
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/style.css">
@@ -34,6 +34,11 @@
       <textarea id="text" name="text" rows="1" placeholder="Nachricht an den Agenten …" autocomplete="off"></textarea>
       <button id="senden" type="submit">Senden</button>
       <button id="stopp" type="button" hidden>Stopp</button>
+      <div id="kontext">
+        <span id="kontext-text">Verlauf leer</span>
+        <span id="balken" aria-hidden="true"><span id="fuellung"></span></span>
+        <button id="kompakt" type="button" title="Ersetzt alles vor deiner letzten Frage durch eine kurze Zusammenfassung">Zusammenfassen</button>
+      </div>
       <p id="meldung" role="alert"></p>
     </form>
   </section>
@@ -41,7 +46,7 @@
   <section id="visualisierung" aria-label="Visualisierung">
     <div id="pult">
       <button id="einklappen" type="button" aria-expanded="true">Chat einklappen</button>
-      <div class="scroll"><svg id="plan" viewBox="0 0 1020 372" role="group" aria-label="Weg einer Nachricht durch den Agenten"></svg></div>
+      <div class="scroll"><svg id="plan" viewBox="0 0 1020 376" role="group" aria-label="Weg einer Nachricht durch den Agenten"></svg></div>
       <p id="hinweis" hidden></p>
     </div>
     <div id="fahrt">
