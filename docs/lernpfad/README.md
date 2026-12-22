@@ -4,7 +4,7 @@ Das ist die **einzige Stelle**, an der der Fortschritt steht. Claude aktualisier
 
 ## Aktueller Stand
 
-Kapitel 0 (Bestandsaufnahme) ist in Arbeit, Branch `kapitel/00-bestandsaufnahme`, Anleitung: [00-bestandsaufnahme.md](00-bestandsaufnahme.md). Erledigt: Schritt 1 (Tag `basis`, Branch, Kapiteldatei). Nächster Schritt: Schritt 2, Git aufräumen.
+Kapitel 0 (Bestandsaufnahme) ist in Arbeit, Branch `kapitel/00-bestandsaufnahme`, Anleitung: [00-bestandsaufnahme.md](00-bestandsaufnahme.md). Erledigt: Schritt 1 (Tag `basis`, Branch, Kapiteldatei), Schritt 2 (Git aufräumen). Nächster Schritt: Schritt 3, Selbsteinschätzung. Entschieden: Logs kommen nicht ins Repo, weil es öffentlich ist (`*.jsonl` bleibt ignoriert).
 
 ## Fahrplan
 
@@ -41,8 +41,8 @@ Vom User für die Kapitel 0 und 1 freigegeben. In Kapitel 0 werden die Code-Baus
 
 | Nr | Wo | Problem | Kapitel |
 |---|---|---|---|
-| 1 | `.gitignore` | ~~Tippfehler `__pycahce__/`, deshalb waren `__pycache__/*.pyc` eingecheckt~~ (vom User behoben in `ce19819`). Es fehlen noch `logs/` und `arbeitsbereich/`. | 0 |
-| 2 | `requirements.txt` | UTF-16 (durch `pip freeze >` in PowerShell), git zeigt keine Diffs → auf UTF-8 umstellen | 0 |
+| 1 | `.gitignore` | ~~Tippfehler `__pycahce__/`, deshalb waren `__pycache__/*.pyc` eingecheckt~~ (vom User behoben in `ce19819`). `arbeitsbereich/` ergänzt in Kapitel 0, Schritt 2. Logs bleiben draußen. | 0 |
+| 2 | `requirements.txt` | ~~UTF-16 (durch `pip freeze >` in PowerShell), git zeigt keine Diffs~~ (auf UTF-8 umgestellt in Kapitel 0, Schritt 2) | 0 |
 | 3 | `llm.py`, `chat_mit_tools` | `while True` ohne Grenze für Tool-Runden | 1 |
 | 4 | `llm.py` | Unbekannter Tool-Name, kaputtes JSON, Exception im Tool oder API-Fehler beenden das Programm | 1 |
 | 5 | `llm.py:37` | loggt ab der 2. Runde das Tool-Ergebnis statt der User-Eingabe | 1 |

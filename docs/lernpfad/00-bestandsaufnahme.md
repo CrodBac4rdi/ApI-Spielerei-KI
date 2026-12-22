@@ -22,7 +22,7 @@ Du lernst dabei: wie der bestehende Agent intern zusammenhängt, und mit Git Bra
 ## 4. Schritte
 
 - [x] **Schritt 1 – Kapitel starten:** Tag `basis` auf `d390d95` setzen, Branch `kapitel/00-bestandsaufnahme` anlegen, diese Kapiteldatei committen.
-- [ ] **Schritt 2 – Git aufräumen:** `.gitignore` um `logs/` und `arbeitsbereich/` ergänzen, `requirements.txt` auf UTF-8 umstellen. (Tippfehler in `.gitignore` und `__pycache__` aus Git nehmen: schon erledigt in `ce19819`.)
+- [x] **Schritt 2 – Git aufräumen:** `.gitignore` um `arbeitsbereich/` ergänzen, `requirements.txt` auf UTF-8 umstellen. (Tippfehler in `.gitignore` und `__pycache__` aus Git nehmen: schon erledigt in `ce19819`.)
 - [ ] **Schritt 3 – Selbsteinschätzung:** jede Datei mit eigenen Worten erklären, Wissensstand festhalten (ohne Code).
 - [ ] **Schritt 4 – `config.py`, `logger.py`, `modelle.py` kommentieren** (Konzept: `with`).
 - [ ] **Schritt 5 – `tools.py` kommentieren** (Konzept: Funktionen als Werte; Tool-Schema).
@@ -57,6 +57,44 @@ git commit -m "Kapitel 0 planen" -m "Kapiteldatei mit Ziel und Checkliste anlege
 *Typische Fehler:*
 - `fatal: tag 'basis' already exists` → Der Tag ist schon da. Mit `git show basis` prüfen, ob er auf `d390d95` zeigt.
 - `git switch -c` meldet, dass lokale Änderungen überschrieben würden → Das passiert hier nicht: Nicht committete Änderungen wandern beim Anlegen eines neuen Branches einfach mit.
+
+### Schritt 2 – Git aufräumen
+
+*Aufgabe:* Git soll Änderungen an `requirements.txt` lesbar anzeigen und den späteren Arbeitsordner des Agenten ignorieren.
+
+*Problem vorher:* Eine Zeile in `requirements.txt` ändern und `git diff` aufrufen. Es erscheint nur `Binary files a/requirements.txt and b/requirements.txt differ`. Die Datei ist in UTF-16 gespeichert (Windows PowerShell 5.1 macht das bei `>`), und Git hält sie deshalb für binär.
+
+*Bauplan:* `requirements.txt` mit gleichem Inhalt als UTF-8 speichern. In `.gitignore` die Zeile `arbeitsbereich/` ergänzen.
+
+*Hinweise:* In VS Code geht das ohne Code: unten rechts auf `UTF-16 LE` klicken → „Mit Codierung speichern“ → `UTF-8`.
+
+<details><summary>Referenzlösung</summary>
+
+`.gitignore` (Kernidee: ein Muster pro Zeile, `/` am Ende heißt „Ordner“):
+```
+.env
+.venv/
+__pycache__/
+*.jsonl
+
+# Arbeitsordner des Agenten (ab Kapitel 3): Inhalt ist nur Spielmaterial
+arbeitsbereich/
+```
+
+`requirements.txt` in PowerShell umstellen:
+```powershell
+$zeilen = Get-Content requirements.txt
+[IO.File]::WriteAllLines("$PWD\requirements.txt", $zeilen)
+```
+</details>
+
+*Prüfen:*
+- `git check-ignore -v arbeitsbereich/test.txt` nennt die passende Zeile aus `.gitignore`.
+- Nach dem Commit eine Zeile in `requirements.txt` ändern: `git diff` zeigt jetzt `+` und `-` Zeilen. Danach `git restore requirements.txt`.
+
+*Typische Fehler:*
+- Der Diff **dieses** Commits zeigt noch einmal „Binary files differ“ → normal, weil die alte Seite des Vergleichs noch UTF-16 ist. Ab dem nächsten Commit ist er lesbar.
+- Eine Datei wird trotz `.gitignore` weiter verfolgt → `.gitignore` wirkt nur auf Dateien, die Git noch nicht kennt. Mit `git rm --cached <datei>` herausnehmen.
 
 ## 5. Ausprobieren
 
