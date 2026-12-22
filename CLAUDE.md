@@ -84,6 +84,9 @@ docs/entscheidungen/NNNN-titel.md  nur für echte Weichenstellungen (Kontext, En
 
 ## 7. Regeln für den Agenten, den wir bauen
 
+### Grundsatz: Code steuert, Modell wählt
+Immer Agent, kein Router-Modus. Das Modell wählt in jedem Schritt ein Tool (`tool_choice="required"`, Ende über `abschliessen`) und formuliert erst zum Schluss (`"none"`). Alles, was sich im Code erzwingen lässt, wird im Code erzwungen und nicht im Prompt erbeten.
+
 ### Verlaufs-Invariante
 Auf jede `assistant`-Nachricht mit `tool_calls` folgt für **jede** `tool_call_id` genau eine `tool`-Nachricht, bevor die nächste API-Anfrage rausgeht – auch bei kaputtem JSON, unbekanntem Tool, Exception im Tool (`"Fehler: <Typ>: <Meldung>"`), Ablehnung durch den User (`"Vom Benutzer abgelehnt: …"`) oder Strg+C (mit `"Abgebrochen"` auffüllen oder die Runde ganz entfernen). Sonst ist der Verlauf ungültig und jede weitere Anfrage scheitert. Ab Kapitel 4 bekommt jede Änderung an der Tool-Schleife einen Test dafür.
 
@@ -113,6 +116,8 @@ Auf jede `assistant`-Nachricht mit `tool_calls` folgt für **jede** `tool_call_i
 | `llm.py` | Klasse `LLM`: API-Calls, Streaming, Agent-Loop mit Tool Calls (`chat_mit_tools`), Einzelfrage (`frage`) |
 | `tools.py` | Tool-Funktionen und ihre JSON-Schema-Beschreibungen; `frage_arbeiter` delegiert an das Arbeiter-Modell |
 | `datei_tools.py` | Dateien lesen, suchen, schreiben, bearbeiten; `pfad_pruefen()` sichert jeden Zugriff |
+| `pruefung.py` | Argumente gegen das Tool-Schema prüfen |
+| `evals.py` | misst Tool-Wahl und gleichen Ablauf mit dem echten Modell; nach Änderungen an Prompt, Modell oder Tools laufen lassen (höchstens 4 Aufgaben pro Aufruf, sonst Rate-Limit) |
 | `berechtigungen.py` | `RECHTE` je Tool und `freigeben()`; jedes neue Tool braucht dort einen Eintrag |
 | `tests/` | Tests mit nachgebautem Modell und Angriffspfaden |
 | `config.py` | zentrale Einstellungen, `lade_prompt()` |
