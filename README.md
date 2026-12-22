@@ -19,7 +19,7 @@ python web_start.py    # im Browser, mit Visualisierung
 python chat_loop.py    # im Terminal
 ```
 
-Im Browser zeigt der Tab **Visualisierung** als Gleisbild, welchen Weg deine Nachricht nimmt. Drüberfahren erklärt eine Station, ein Klick zeigt Details und Code. Fertige Läufe kannst du abspielen.
+Im Browser zeigt der Tab **Visualisierung** als Gleisbild, welchen Weg deine Nachricht nimmt. Drüberfahren erklärt eine Station, ein Klick zeigt Details und Code. Neben den Codezeilen steht, was bei deiner Nachricht wirklich in den Variablen war. Fertige Läufe kannst du abspielen.
 
 Im Terminal gibt es diese Befehle:
 

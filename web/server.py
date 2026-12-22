@@ -85,6 +85,11 @@ def erstelle_app(port, schluessel, sitzung=None):
     def ablauf_lesen():
         return ablauf.laden()
 
+    @app.get("/api/variablen")
+    def variablen(lauf: int, ref: str):
+        """Aufgezeichnete Werte einer Funktion. ref ist nur ein Name zum Nachschlagen, kein Pfad."""
+        return sitzung.aufzeichnung.lesen(lauf, ref)
+
     @app.get("/api/ereignisse")
     async def ereignisse(anfrage: Request):
         """Hält die Verbindung offen und schickt jedes neue Ereignis sofort.

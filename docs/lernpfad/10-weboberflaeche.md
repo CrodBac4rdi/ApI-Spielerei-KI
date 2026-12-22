@@ -33,7 +33,18 @@ Danach bedienst du den Agenten auch im Browser und siehst in einem Gleisbild liv
 | Umbenannter Code, vergessene Ereignisse | Ein Test vergleicht Diagramm und Code | `AblaufTest` |
 | Der Code ist zu schnell zum Zusehen | Jeder Schritt bleibt mindestens 0,4 Sekunden stehen, danach kannst du den Lauf abspielen | `diagramm.js` |
 
+## Teil 4: Was steht in den Variablen?
+
+| Problem | Lösung | Wo |
+|---|---|---|
+| Der Code allein zeigt nicht, was wirklich drinsteht | `sys.settrace`: Python ruft vor jeder Zeile unsere Funktion auf, sie vergleicht die Variablen mit dem Stand davor. So arbeiten auch Debugger | `web/aufzeichnung.py` |
+| Listen ändern sich später noch | gekürzte Kopie statt Verweis auf das Original | `kopie` |
+| Schleifen erzeugen riesige Mengen | pro Schritt im Diagramm bleibt nur der letzte Wert je Zeile | `merken` |
+| Geheimnisse könnten sichtbar werden | `erstelle_client` und `_umgebung` werden nie aufgezeichnet, bekannte Schlüssel überall ersetzt | `GESPERRT`, `_geheimnisse` |
+
 ## Grenzen
+
+- Das Aufzeichnen kostet etwas Zeit, meist ein paar Millisekunden pro Schritt. Bei sehr langen Schleifen fehlen Zwischenwerte. Im Terminal läuft es nicht mit.
 
 - Stopp wirkt erst, wenn das nächste Stück vom Modell kommt. Schweigt das Modell, kann das etwas dauern.
 - Neue Tools erscheinen nach einem Neustart des Servers, geänderter Code schon nach dem Neuladen der Seite.

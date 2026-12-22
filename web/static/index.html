@@ -56,7 +56,12 @@
     </div>
     <div id="lupe">
       <article id="station" aria-live="off"></article>
-      <figure id="quelltext"><figcaption></figcaption><pre tabindex="0"></pre></figure>
+      <figure id="quelltext">
+        <figcaption></figcaption>
+        <div id="aufruf" hidden><p id="aufruf-text"></p><select id="aufrufe" aria-label="Aufruf wählen"></select></div>
+        <pre id="code" tabindex="0"></pre>
+        <section id="variablen" aria-label="Variablen" hidden></section>
+      </figure>
     </div>
     <section id="tools"><h2>Tools</h2><table><thead><tr><th>Tool</th><th>Was es tut</th><th>Freigabe</th></tr></thead><tbody></tbody></table></section>
     <section id="dateien"><h2>Alle Dateien</h2><p id="offen"></p><div id="dateiliste"></div></section>

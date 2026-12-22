@@ -5,9 +5,9 @@
       "kurz": "Deine Nachricht kommt an und wird an den Verlauf gehängt.",
       "text": "Das Modell hat kein Gedächtnis. Es kennt nur, was in der Liste „nachrichten“ steht. Darum kommt deine Eingabe zuerst dort hinein, hinter alles, was vorher war.",
       "schritte": [
-        {"text": "Die Website startet den Agenten in einem eigenen Thread. Im Terminal macht das die Hauptschleife.", "code": ["chat_loop.py:main"]},
         {"text": "Deine Eingabe wird als Nachricht mit der Rolle „user“ angehängt. Geht später etwas schief, stellt dieselbe Funktion einen gültigen Verlauf wieder her.", "code": ["chat_loop.py:beantworten", "chat_loop.py:aufraeumen"]},
         {"text": "Ganz vorn im Verlauf steht immer der Systemprompt: wer der Agent ist, wo er arbeitet und welches Datum heute ist.", "code": ["config.py:systemprompt", "config.py:lade_prompt", "prompts/kopf.md"]},
+        {"text": "Die Website startet den Agenten in einem eigenen Thread. Im Terminal macht das die Hauptschleife.", "code": ["chat_loop.py:main"]},
         {"text": "Slash-Befehle wie /tokens gibt es nur im Terminal. Sie gehen nie ans Modell.", "code": ["chat_loop.py:befehl_ausfuehren"]}
       ]
     },
@@ -81,6 +81,7 @@
       "kurz": "Die Antwort steht im Verlauf, der Agent wartet auf dich.",
       "text": "Die Antwort wird an den Verlauf gehängt. Dazu zeigt der Code sein eigenes Protokoll, was wirklich ausgeführt wurde. Behauptet das Modell etwas anderes, stimmt das Protokoll.",
       "schritte": [
+        {"text": "Die Agent-Schleife hängt die Antwort an den Verlauf und gibt sie zurück.", "code": ["llm.py:LLM.chat_mit_tools"]},
         {"text": "Alles, was der Agent meldet, wird im Terminal oder auf der Website angezeigt.", "code": ["anzeige.py:im_terminal"]},
         {"text": "Nach Stopp oder einem Fehler wird der Verlauf hier in Ordnung gebracht.", "code": ["chat_loop.py:aufraeumen"]}
       ]

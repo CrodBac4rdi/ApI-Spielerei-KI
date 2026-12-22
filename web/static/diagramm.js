@@ -1,5 +1,6 @@
 // Das Gleisbild: zeichnet den Ablauf, folgt dem Agenten live und spielt Läufe ab.
 import { $, dauer, el } from "./helfer.js";
+import { werteHolen, werteZeigen } from "./variablen.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const MINDESTENS_MS = 420;   // so lange bleibt ein Schritt mindestens sichtbar
@@ -13,6 +14,7 @@ const laeufe = [];            // ein Lauf = eine Nachricht mit allen Schritten
 let lauf = -1, schritt = -1;
 let live = true, takt = null, folgeTakt = null;
 let gewaehlt = "eingabe", fest = false, quelle = null;
+let aufrufNr = null;           // von dir gewählter Aufruf, null = der zum Schritt passende
 
 const svg = (name, attribute, ...kinder) => {
   const e = document.createElementNS(NS, name);
@@ -90,7 +92,7 @@ export function ereignis(e) {
     return;
   }
   if (e.art === "eingabe") {
-    laeufe.push({ text: e.text, schritte: [], ende: null, grund: null });
+    laeufe.push({ nr: e.nr, text: e.text, schritte: [], ende: null, grund: null });
     if (live) { lauf = laeufe.length - 1; schritt = -1; fest = false; }
     laeufeZeigen();
   }
@@ -227,6 +229,7 @@ function stationZeigen(s) {
     wege.length ? el("h3", {}, "Von hier geht es weiter zu") : "",
     el("ul", {}, ...wege.map((g) => el("li", {}, el("b", {}, stationen.get(g.nach).daten.name), `: ${g.wann}`))));
   codeZeigen(quelle ?? st.schritte[0].code[0]);
+  if (!quelle && s) passendenCodeSuchen(st);
 }
 
 // Was in genau diesem Lauf an dieser Station passiert ist.
@@ -261,6 +264,44 @@ function laufDaten(s) {
 }
 
 // ---------- Code ----------
+// Zeigt von allein die erste Funktion der Station, die in diesem Schritt wirklich lief.
+async function passendenCodeSuchen(st) {
+  const l = laeufe[lauf], i = schritt;
+  for (const ref of st.schritte.flatMap((t) => t.code)) {
+    if (plan.code[ref].art !== "funktion") continue;
+    const { aufrufe } = await werteHolen(l, ref);
+    // Inzwischen kann ein anderer Schritt gewählt sein, dann gilt der.
+    if (laeufe[lauf] !== l || schritt !== i || gewaehlt !== st.id || quelle) return;
+    if (aufrufe.some((a) => imSchritt(a, ...grenzen(l, i)))) { codeZeigen(ref); return; }
+  }
+}
+
+// Ein Schritt reicht von seinem Ereignis bis zu dem des nächsten Schritts.
+function grenzen(l, i) { return [l.schritte[i].e.nr, l.schritte[i + 1]?.e.nr ?? Infinity]; }
+const imSchritt = (a, von, bis) => a.start < bis && (a.ende === null || a.ende >= von);
+
+function schrittName(l, nr) {
+  const i = l.schritte.findLastIndex((s) => s.e.nr <= nr);
+  return i < 0 ? "am Anfang" : `Schritt ${i + 1}, ${stationen.get(l.schritte[i].id).daten.name}`;
+}
+
+async function werteEinblenden(ref) {
+  const l = laeufe[lauf], i = schritt, b = plan.code[ref];
+  if (!l || !l.schritte[i] || b.art !== "funktion") return;
+  const daten = await werteHolen(l, ref);
+  if (laeufe[lauf] !== l || schritt !== i || $("#code").dataset.ref !== ref) return;
+  const [von, bis] = grenzen(l, i);
+  let nr = aufrufNr;
+  if (nr === null || !daten.aufrufe[nr]) {
+    nr = daten.aufrufe.findLastIndex((a) => imSchritt(a, von, bis));
+    if (nr < 0) nr = daten.aufrufe.findLastIndex((a) => a.start < bis);
+  }
+  werteZeigen({
+    daten, nr, von: aufrufNr === null ? von : 0, grenze: aufrufNr === null ? bis : Infinity, passt: nr >= 0 && imSchritt(daten.aufrufe[nr], von, bis),
+    name: (n) => schrittName(l, n), waehlen: (n) => { aufrufNr = n; werteEinblenden(ref); },
+  });
+}
+
 function refs(liste) {
   return el("div", { className: "refs" }, ...liste.map((ref) => refKnopf(ref)));
 }
@@ -269,7 +310,7 @@ function refKnopf(ref, offen = false) {
   const b = plan.code[ref];
   return el("button", {
     type: "button", className: offen ? "ref offen" : "ref", title: b.doku, "data-ref": ref,
-    onclick: () => { quelle = ref; fest = true; $("#live").setAttribute("aria-pressed", "false"); codeZeigen(ref); $("#quelltext").scrollIntoView({ block: "nearest" }); },
+    onclick: () => { quelle = ref; fest = true; aufrufNr = null; $("#live").setAttribute("aria-pressed", "false"); codeZeigen(ref); $("#quelltext").scrollIntoView({ block: "nearest" }); },
   }, b.name.split(".").at(-1));
 }
 
@@ -277,7 +318,12 @@ const WOERTER = "False|None|True|and|as|async|await|break|class|continue|def|del
 const MUSTER = new RegExp(`("""[\\s\\S]*?"""|"(?:\\\\.|[^"\\\\\\n])*"|'(?:\\\\.|[^'\\\\\\n])*')|(#[^\\n]*)|\\b(${WOERTER})\\b`, "g");
 
 function codeZeigen(ref) {
-  const b = plan.code[ref], pre = $("#quelltext pre");
+  const b = plan.code[ref], pre = $("#code");
+  // Beim Weiterschalten in derselben Funktion soll die Stelle nicht wegspringen.
+  const gleich = pre.dataset.ref === ref, stelle = pre.scrollTop;
+  pre.dataset.ref = ref;
+  if (!gleich) aufrufNr = null;
+  $("#aufruf").hidden = $("#variablen").hidden = true;
   $("#quelltext figcaption").replaceChildren(el("b", {}, b.name), el("span", {}, b.art === "prompt" ? b.datei : `${b.datei}, Zeile ${b.zeile}`));
   // Erst einfärben, dann an den Zeilenumbrüchen die Zeilennummern einsetzen.
   const teile = [];
@@ -293,14 +339,17 @@ function codeZeigen(ref) {
   const breite = String(nr + b.code.split("\n").length).length;
   const nummer = () => el("span", { className: "nr" }, `${String(nr++).padStart(breite)}  `);
   pre.style.whiteSpace = b.art === "prompt" ? "pre-wrap" : "pre";
-  pre.replaceChildren(nummer());
+  const neueZeile = () => el("span", { className: "zeile", "data-zeile": nr }, nummer());
+  let aktuell = neueZeile();
+  pre.replaceChildren(aktuell);
   for (const [art, text] of teile) {
     text.split("\n").forEach((zeile, i) => {
-      if (i) pre.append("\n", nummer());
-      if (zeile) pre.append(art ? el("span", { className: art }, zeile) : zeile);
+      if (i) { aktuell = neueZeile(); pre.append("\n", aktuell); }
+      if (zeile) aktuell.append(art ? el("span", { className: art }, zeile) : zeile);
     });
   }
-  pre.scrollTop = 0;
+  pre.scrollTop = gleich ? stelle : 0;
+  werteEinblenden(ref).catch(() => { /* ohne Werte bleibt der Code lesbar */ });
   for (const k of document.querySelectorAll(".ref")) k.setAttribute("aria-pressed", String(k.dataset.ref === ref));
 }
 
@@ -325,7 +374,7 @@ function anhalten() { clearInterval(takt); takt = null; }
 
 function springen(i) {
   anhalten();
-  live = false; fest = false; quelle = null;
+  live = false; fest = false; quelle = null; aufrufNr = null;
   const vor = i === schritt + 1;
   schritt = i;
   zeichnen(vor);

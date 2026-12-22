@@ -15,9 +15,13 @@ import shell_tool
 from berechtigungen import freigeben
 from llm import LLM
 from tools import hole_arbeiter
+from web import ablauf
+from web.aufzeichnung import Aufzeichnung
 
 # Bei diesen Ereignissen ist die Arbeit schon vorbei, ein Stopp ändert nichts mehr.
 NACH_DER_ARBEIT = {"fertig", "abgebrochen", "fehler", "ende"}
+# Ereignisse, die im Diagramm ein eigener Schritt sind.
+SCHRITTE = ablauf.schritt_ereignisse()
 
 
 class Beschaeftigt(Exception):
@@ -31,6 +35,7 @@ class Sitzung:
         if kopf:
             kopf.melden = self.melden
         self.denken = config.KOPF_DENKT
+        self.aufzeichnung = Aufzeichnung()
         self.laeuft = False
         self._ereignisse = []
         self._erste_nr = 0        # Nummer des ältesten Ereignisses in der Liste
@@ -57,6 +62,10 @@ class Sitzung:
         with self._sperre:  # nur ein Thread gleichzeitig verändert die Liste
             nr = self._erste_nr + len(self._ereignisse)
             self._ereignisse.append({"nr": nr, "zeit": time.time(), "art": art, **daten})
+        if art == "eingabe":
+            self.aufzeichnung.neuer_lauf(nr)
+        elif art in SCHRITTE:
+            self.aufzeichnung.schritt = nr
         if self._stopp.is_set() and art not in NACH_DER_ARBEIT:
             raise KeyboardInterrupt
 
@@ -82,7 +91,8 @@ class Sitzung:
             if self.kopf is None:
                 self.kopf = LLM(config.MODELL_KOPF, melden=self.melden)
             self.kopf.denken = self.denken
-            chat_loop.beantworten(text, self.kopf, self.nachrichten, self._freigabe)
+            with self.aufzeichnung:
+                chat_loop.beantworten(text, self.kopf, self.nachrichten, self._freigabe)
         except KeyboardInterrupt:  # Stopp, bevor der Agent angefangen hat
             self.melden("abgebrochen", verworfen=True)
         except Exception as fehler:  # zum Beispiel: kein API-Schlüssel
@@ -115,6 +125,7 @@ class Sitzung:
             self._erste_nr += len(self._ereignisse)
             self._ereignisse = []
             self._leeren()
+        self.aufzeichnung.leeren()
         self._stopp.clear()
         self.melden("neu")
 

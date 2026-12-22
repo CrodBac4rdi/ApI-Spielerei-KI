@@ -67,6 +67,12 @@ def _tools_lesen():
     return liste
 
 
+def schritt_ereignisse():
+    """Namen der Ereignisse, die zu einer Station gehören."""
+    plan = json.loads(DATEI.read_text(encoding="utf-8"))
+    return {art for art, station in plan["ereignisse"].items() if station}
+
+
 def laden():
     """Baut das Paket für den Browser zusammen."""
     plan = json.loads(DATEI.read_text(encoding="utf-8"))

@@ -149,8 +149,26 @@ body[data-tab=visualisierung] #eingabe { padding: 12px 16px 16px; }
 #quelltext { color-scheme: dark; background: #1b2420; color: #e6ece7; }
 #quelltext figcaption { padding: 16px 20px 4px; } #quelltext figcaption b { display: block; font: 600 15px var(--code); overflow-wrap: anywhere; }
 #quelltext figcaption span { color: #a9b6ad; font-size: 14px; }
-#quelltext pre { margin: 0; padding: 12px 20px 28px; overflow: auto; max-height: 720px; line-height: 1.6; tab-size: 4; }
-#quelltext pre:focus-visible { outline-color: var(--gelb); outline-offset: -3px; }
+#code { margin: 0; padding: 12px 20px 28px; overflow: auto; max-height: 620px; line-height: 1.6; tab-size: 4; }
+#quelltext :focus-visible { outline-color: var(--gelb); outline-offset: -3px; }
+#aufruf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 20px 0; color: #ffe9a3; font-size: 15px; }
+#aufruf select { min-height: 32px; font-size: 14px; background: #2c3932; border: 1px solid #75847a; }
+/* Werte stehen wie im Debugger hinter der Zeile, die sie gesetzt hat. */
+.wert { min-height: 0; margin-left: 10px; padding: 0 7px; border: 0; border-radius: 3px; background: #3d3a1c; color: #ffe9a3; font: 12.5px/1.5 var(--code); white-space: pre; vertical-align: baseline; }
+.wert:hover, .wert[aria-pressed=true] { background: var(--gelb); color: var(--tinte); }
+.wert.alt { background: #2a3530; color: #b3bfb7; }
+.wert.fehler { background: #5c2023; color: #ffd9d6; }
+.zeile.nie { opacity: .5; }
+#variablen { padding: 16px 20px 28px; border-top: 1px solid #46534b; }
+#variablen h3 { font-size: 17px; margin-bottom: 8px; }
+#variablen details { margin: 0; border-top: 1px solid #36423b; }
+#variablen summary { display: grid; grid-template-columns: minmax(90px, 160px) 90px minmax(0, 1fr); gap: 12px; padding: 7px 0; list-style: none; }
+#variablen summary:hover { background: #2c3932; }
+#variablen summary b { font: 600 13px/1.6 var(--code); overflow-wrap: anywhere; }
+#variablen summary span { color: #a9b6ad; font-size: 14px; }
+#variablen summary code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.6; }
+#variablen details pre { margin: 0 0 10px; padding: 10px 12px; max-height: 320px; overflow: auto; background: #111815; white-space: pre-wrap; overflow-wrap: anywhere; }
+#variablen details p { color: #a9b6ad; font-size: 14px; margin-bottom: 4px; }
 #quelltext .nr { color: #75847a; user-select: none; }
 .k { color: #a5b3a9; } .s { color: #b9dc9b; } .w { color: #ffd34d; }
 

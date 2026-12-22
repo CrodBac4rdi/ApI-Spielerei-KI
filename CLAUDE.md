@@ -115,7 +115,7 @@ Auf jede `assistant`-Nachricht mit `tool_calls` folgt für **jede** `tool_call_i
 |---|---|
 | `chat_loop.py` | Terminal-Oberfläche: Eingabe, Slash-Befehle (`/exit`, `/verlauf`, `/denken`, `/tokens`, `/hilfe`), hält den Verlauf |
 | `anzeige.py` | macht aus Ereignissen des Kerns die Terminal-Ausgabe; in `llm.py` und `tools.py` kein `print` |
-| `web_start.py`, `web/` | Weboberfläche: `server.py` (Zugriffsschutz, API), `sitzung.py` (Agent im Thread, Ereignisse, Freigabe, Stopp), `ablauf.py` + `ablauf.json` (Diagramm), `static/` (Seite ohne Framework) |
+| `web_start.py`, `web/` | Weboberfläche: `server.py` (Zugriffsschutz, API), `sitzung.py` (Agent im Thread, Ereignisse, Freigabe, Stopp), `ablauf.py` + `ablauf.json` (Diagramm), `aufzeichnung.py` (Variablenwerte per `sys.settrace`; Funktionen mit Geheimnissen in Variablen gehören dort in `GESPERRT`), `static/` (Seite ohne Framework) |
 | `llm.py` | Klasse `LLM`: API-Calls, Streaming, Agent-Loop mit Tool Calls (`chat_mit_tools`), Einzelfrage (`frage`) |
 | `tools.py` | Tool-Funktionen und ihre JSON-Schema-Beschreibungen; `frage_arbeiter` delegiert an das Arbeiter-Modell |
 | `datei_tools.py` | Dateien lesen, suchen, schreiben, bearbeiten; `pfad_pruefen()` sichert jeden Zugriff |
