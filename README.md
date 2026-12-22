@@ -38,10 +38,13 @@ Der Agent arbeitet nur im Ordner `arbeitsbereich/`, alles außerhalb ist für ih
 | `tools.py` | Tools und ihre Beschreibung für das Modell |
 | `datei_tools.py` | Dateien lesen, suchen, schreiben, bearbeiten; Pfadprüfung |
 | `berechtigungen.py` | welches Tool frei ist und welches fragt |
+| `pruefung.py` | prüft die Argumente jedes Tool-Aufrufs |
 | `config.py`, `prompts/` | Einstellungen, Grenzen, Systemprompts |
 | `logger.py` | jeder Call als JSON-Zeile in `logs/calls.jsonl` |
 | `modelle.py` | verfügbare Modelle auflisten |
 
 Tests (ohne API-Calls): `python -m unittest`
+
+Messen, ob das echte Modell die richtigen Tools wählt: `python evals.py`
 
 Fahrplan und Stand: [docs/lernpfad/README.md](docs/lernpfad/README.md)

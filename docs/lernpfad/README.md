@@ -4,7 +4,7 @@ Das ist die **einzige Stelle**, an der der Fortschritt steht. Claude aktualisier
 
 ## Aktueller Stand
 
-Kapitel 0, 1 und 3 sind fertig (`main`, Tag `kapitel-01`). Kapitel 6 und 7 sind gebaut, Branch `kapitel/07-dateien-schreiben`, Anleitung: [07-dateien-schreiben.md](07-dateien-schreiben.md); Freigabe für den Merge fehlt. Offene Entscheidung: Router-Modus (das Modell wählt nur aus festen Aktionen, der Code steuert den Ablauf). Getestet: `tool_choice="required"` und `"none"` funktionieren bei NVIDIA; das Modell erfindet aber Parameter für Tools ohne Parameter, Argumente also im Code prüfen.
+Kapitel 0, 1 und 3 sind fertig (`main`, Tag `kapitel-01`). Gebaut, Freigabe für den Merge fehlt: Kapitel 6 und 7 ([07-dateien-schreiben.md](07-dateien-schreiben.md)) und enge Leitplanken samt Evals ([08-deterministisch.md](08-deterministisch.md)), Branch `kapitel/08-deterministisch`. Entschieden: immer Agent, kein Router-Modus. Nächster Schritt: Shell-Tool.
 
 ## Fahrplan
 
@@ -31,7 +31,7 @@ Ein Vorschlag: Die Reihenfolge ist flexibel, der User entscheidet. Jedes wackeli
 | 16 | Web-Recherche | Websuche und Seitenabruf, nur mit Bestätigung oder Allowlist | (HTTP aus Kapitel 2) | offen |
 | 17 | MCP | Agent als MCP-Client (fremde Tools nutzen) und als MCP-Server | (async aus Kapitel 15) | offen |
 | 18 | Brücke zu Claude Code | Claude Code ↔ Agent in beide Richtungen. Die Form (MCP-Server, HTTP-API oder beides) entscheiden wir zu Kapitelbeginn gemeinsam (ADR) | – | offen |
-| 19 | Evals | feste Testaufgaben über den Headless-Modus, Erfolgsquote messen | – | offen |
+| 19 | Evals | feste Testaufgaben über den Headless-Modus, Erfolgsquote messen | – | erste Fassung (`evals.py`) |
 | 20 | Frameworks im Vergleich | ein Kapitel mit OpenAI Agents SDK, Pydantic AI oder LangGraph nachbauen | – | offen |
 | 21 | Weitere Provider | Ollama, Anthropic: was ist gleich, was anders | – | offen |
 

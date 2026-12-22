@@ -53,4 +53,4 @@ def freigeben(name, args):
     except EOFError:  # niemand da, der bestätigen kann
         antwort = ""
     if antwort not in ("j", "ja"):
-        raise Abgelehnt("Der Benutzer hat das abgelehnt. Versuche es nicht erneut, frag nach.")
+        raise Abgelehnt("Der Benutzer hat das abgelehnt.")

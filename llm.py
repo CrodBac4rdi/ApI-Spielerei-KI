@@ -5,12 +5,50 @@ Alles, was nur bei NVIDIA so funktioniert, bleibt in dieser Datei.
 import json
 import os
 import time
+from collections import Counter
 
 from dotenv import load_dotenv
 from openai import OpenAI
 
 import config
+from berechtigungen import FRAGEN, RECHTE, Abgelehnt
 from logger import CallLogger
+from pruefung import argumente_pruefen
+
+# Mit diesem Tool sagt das Modell "ich brauche kein weiteres Tool". So ist auch
+# das Aufhören eine geprüfte Auswahl aus einer festen Liste und kein freier Text.
+ABSCHLIESSEN = {
+    "type": "function",
+    "function": {
+        "name": "abschliessen",
+        "description": "Beendet die Arbeit, danach wird dem Benutzer geantwortet. Nur wählen, wenn kein "
+                       "anderes Tool mehr hilft oder die Eingabe gar kein Tool braucht.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "grund": {
+                    "type": "string",
+                    "enum": ["erledigt", "rueckfrage", "nicht_moeglich", "gespraech"],
+                    "description": "erledigt: Aufgabe fertig. rueckfrage: Angaben fehlen. nicht_moeglich: "
+                                   "kein Tool kann genau das. gespraech: Begrüßung oder Plauderei.",
+                },
+            },
+            "required": ["grund"],
+        },
+    },
+}
+
+ANTWORT_AUFTRAG = (
+    "Antworte dem Benutzer jetzt kurz auf Deutsch. Du kannst keine Tools mehr benutzen. Stütze dich nur "
+    "auf die Tool-Ergebnisse und den Verlauf, erfinde nichts und behaupte nichts, was dort nicht steht.")
+GRUENDE = {
+    "erledigt": "Nenne das Ergebnis.",
+    "rueckfrage": "Stelle die eine Rückfrage, die du für die Aufgabe brauchst.",
+    "nicht_moeglich": "Sage, dass du das mit deinen Tools nicht kannst.",
+    "gespraech": "Antworte freundlich in einem Satz.",
+    "abgelehnt": "Der Benutzer hat die Aktion abgelehnt. Sage, dass nichts geändert wurde.",
+    "grenze": "Die Aufgabe wurde nicht fertig. Sage, was geklappt hat und woran es hakt.",
+}
 
 
 def erstelle_client():
@@ -41,7 +79,12 @@ class LLM:
         self.tokens_raus = 0
 
     def chat_mit_tools(self, nachrichten, tools, funktionen, freigeben):
-        """Die Agent-Schleife: fragen, Tools ausführen, Ergebnisse zurückgeben, wiederholen.
+        """Die Agent-Schleife. Das Modell wählt, der Code steuert.
+
+        Phase 1: Das Modell MUSS in jeder Runde ein Tool wählen. Der Code prüft den
+                 Aufruf und führt ihn aus. Will das Modell aufhören, wählt es
+                 das Tool "abschliessen".
+        Phase 2: Tools sind verboten, das Modell formuliert nur noch die Antwort.
 
         nachrichten: der ganze Verlauf; wird hier um alle neuen Nachrichten ergänzt
         tools:       Beschreibung der Tools für das Modell (JSON Schema)
@@ -51,27 +94,26 @@ class LLM:
         Gibt die endgültige Antwort als Text zurück.
         """
         eingabe = nachrichten[-1]["content"]
+        schemas = {t["function"]["name"]: t["function"]["parameters"] for t in tools}
+        protokoll = []         # was wirklich passiert ist: ["uhrzeit: ok", ...]
+        gelungen = set()       # geglückte Aufrufe, gegen Wiederholungen
+        erfolge = Counter()    # Tool-Name -> wie oft geglückt
+        fehler_in_folge = 0
+        grund = "grenze"       # gilt, wenn die Schleife ohne break zu Ende läuft
 
         for runde in range(1, config.MAX_TOOL_RUNDEN + 1):
-            print(f"\n[{self.model} arbeitet ...]")
-            start = time.time()
-            completion = self.client.chat.completions.create(
-                model=self.model,
-                messages=nachrichten,
-                tools=tools,
-                extra_body=self._extra_body(),
-                stream=True,
-                stream_options={"include_usage": True},
-            )
-            antwort, reasoning, usage, tool_calls = self._stream_ausgeben(completion)
-            self._tokens_zaehlen(usage)
-            self._tokens_ausgeben(usage)
-            self._loggen(eingabe, reasoning, antwort, usage, start, tool_calls, runde)
+            print(f"\n[{self.model} wählt ...]")
+            # Aufgebrauchte Tools bekommt das Modell gar nicht mehr zu sehen.
+            auswahl = [t for t in tools if not self._aufgebraucht(t["function"]["name"], erfolge)]
+            _, tool_calls = self._anfrage(
+                nachrichten, [*auswahl, ABSCHLIESSEN], "required", self.denken, eingabe, runde)
 
-            # Kein Tool-Wunsch mehr: Das ist die endgültige Antwort.
-            if not tool_calls:
-                nachrichten.append({"role": "assistant", "content": antwort})
-                return antwort
+            # Steht "abschliessen" neben echten Tools, laufen erst die Tools. Das
+            # Modell soll ihre Ergebnisse sehen, bevor es sich für fertig erklärt.
+            echte = [tc for tc in tool_calls if tc["name"] != "abschliessen"]
+            if not echte:
+                grund = self._grund_lesen(tool_calls)
+                break
 
             # Die API verlangt zu jeder tool_call_id genau ein Ergebnis. Darum
             # steht überall zuerst "Abgebrochen" und wird nach und nach ersetzt.
@@ -79,17 +121,83 @@ class LLM:
             # das Modell weiß, was schon passiert ist.
             ergebnisse = [
                 {"role": "tool", "tool_call_id": tc["id"], "content": "Abgebrochen"}
-                for tc in tool_calls
+                for tc in echte
             ]
-            nachrichten.append(self._assistant_nachricht(antwort, tool_calls))
+            nachrichten.append(self._assistant_nachricht(echte))
             nachrichten.extend(ergebnisse)
-            for tc, ergebnis in zip(tool_calls, ergebnisse):
-                ergebnis["content"] = self._tool_ausfuehren(tc, funktionen, freigeben)
 
-        hinweis = f"Abgebrochen: Grenze von {config.MAX_TOOL_RUNDEN} Tool-Runden erreicht."
-        print(f"\n{hinweis}")
-        nachrichten.append({"role": "assistant", "content": hinweis})
-        return hinweis
+            abgelehnt = False
+            for tc, ergebnis in zip(echte, ergebnisse):
+                aufruf = self._schluessel(tc)
+                try:
+                    if aufruf in gelungen:
+                        raise ValueError("Genau dieser Aufruf ist schon gelungen. "
+                                         "Nutze das Ergebnis oder wähle abschliessen.")
+                    if self._aufgebraucht(tc["name"], erfolge):
+                        raise ValueError("Dieses Tool ist für diese Eingabe aufgebraucht.")
+                    ergebnis["content"] = self._tool_ausfuehren(tc, schemas, funktionen, freigeben)
+                except Exception as fehler:
+                    # Fehler beenden das Programm nicht. Das Modell bekommt sie als
+                    # Text und kann sich korrigieren.
+                    ergebnis["content"] = f"Fehler: {type(fehler).__name__}: {fehler}"
+                    print(f"[{ergebnis['content']}]")
+                    protokoll.append(f"{tc['name']}: {type(fehler).__name__}")
+                    fehler_in_folge += 1
+                    if isinstance(fehler, Abgelehnt):
+                        abgelehnt = True
+                        break
+                else:  # läuft nur, wenn es keinen Fehler gab
+                    protokoll.append(f"{tc['name']}: ok")
+                    # Nach einer Änderung darf alles erneut gelesen werden, nur
+                    # die Änderung selbst nicht wiederholt.
+                    if RECHTE.get(tc["name"]) == FRAGEN:
+                        gelungen.clear()
+                    gelungen.add(aufruf)
+                    erfolge[tc["name"]] += 1
+                    fehler_in_folge = 0
+
+            # Ein Nein des Benutzers beendet die Arbeit sofort, das Modell
+            # bekommt keine Gelegenheit, es auf anderem Weg zu versuchen.
+            if abgelehnt:
+                grund = "abgelehnt"
+                break
+            if fehler_in_folge >= config.MAX_FEHLER_IN_FOLGE:
+                break
+
+        # Der Auftrag für Phase 2 geht nur mit dieser einen Anfrage raus und
+        # landet nicht im Verlauf.
+        auftrag = {"role": "system", "content": f"{ANTWORT_AUFTRAG} {GRUENDE[grund]}"}
+        antwort, _ = self._anfrage(
+            [*nachrichten, auftrag], tools, "none", False, eingabe, runde + 1)
+        if not antwort.strip():
+            antwort = "Das Modell hat keine Antwort geliefert."
+            print(antwort)
+        nachrichten.append({"role": "assistant", "content": antwort})
+        # Das Protokoll kommt vom Code, nicht vom Modell. Behauptet die Antwort
+        # etwas anderes, stimmt das Protokoll.
+        if protokoll:
+            print(f"[Ausgeführt: {' | '.join(protokoll)}]")
+        return antwort
+
+    def _anfrage(self, nachrichten, tools, wahl, denken, eingabe, runde):
+        """Eine Anfrage an die API. wahl: "required" = Tool Pflicht, "none" = nur Text."""
+        start = time.time()
+        completion = self.client.chat.completions.create(
+            model=self.model,
+            messages=nachrichten,
+            tools=tools,
+            tool_choice=wahl,
+            temperature=config.TEMPERATUR,
+            seed=config.SEED,
+            extra_body=self._extra_body(denken),
+            stream=True,
+            stream_options={"include_usage": True},
+        )
+        antwort, reasoning, usage, tool_calls = self._stream_ausgeben(completion, text_zeigen=wahl == "none")
+        self._tokens_zaehlen(usage)
+        self._tokens_ausgeben(usage)
+        self._loggen(eingabe, reasoning, antwort, usage, start, tool_calls, runde)
+        return antwort, tool_calls
 
     def frage(self, text, system=None):
         """Stellt eine einzelne Frage ohne Verlauf, Tools und Streaming."""
@@ -102,7 +210,9 @@ class LLM:
         antwort = self.client.chat.completions.create(
             model=self.model,
             messages=nachrichten,
-            extra_body=self._extra_body(),
+            temperature=config.TEMPERATUR,
+            seed=config.SEED,
+            extra_body=self._extra_body(self.denken),
         )
         msg = antwort.choices[0].message
         self._tokens_zaehlen(antwort.usage)
@@ -111,27 +221,39 @@ class LLM:
 
     # ---------- Tools ausführen ----------
 
-    def _tool_ausfuehren(self, tc, funktionen, freigeben):
-        """Führt einen Tool-Aufruf aus und gibt immer einen Text zurück.
-
-        Fehler beenden das Programm nicht, sondern gehen als Text ans Modell.
-        Es kann sich dann selbst korrigieren.
-        """
-        print(f"\n[Tool] {tc['name']}({tc['arguments'][:200]!r})")
-        try:
-            if tc["name"] not in funktionen:
-                raise ValueError(f"Unbekanntes Tool. Verfügbar: {', '.join(funktionen)}")
-            args = self._argumente_lesen(tc["arguments"])
-            freigeben(tc["name"], args)
-            # **args verteilt das dict auf die Parameter: {"a": 1} wird zu a=1.
-            ergebnis = str(funktionen[tc["name"]](**args))
-        except Exception as fehler:
-            ergebnis = f"Fehler: {type(fehler).__name__}: {fehler}"
-            print(f"[{ergebnis}]")
-
+    def _tool_ausfuehren(self, tc, schemas, funktionen, freigeben):
+        """Prüft einen Tool-Aufruf, holt die Freigabe und führt ihn aus."""
+        name = tc["name"]
+        print(f"\n[Tool] {name}({tc['arguments'][:200]!r})")
+        if name not in funktionen or name not in schemas:
+            raise ValueError(f"Unbekanntes Tool. Verfügbar: {', '.join(funktionen)}")
+        args = argumente_pruefen(self._argumente_lesen(tc["arguments"]), schemas[name])
+        freigeben(name, args)
+        # **args verteilt das dict auf die Parameter: {"a": 1} wird zu a=1.
+        ergebnis = str(funktionen[name](**args))
         if len(ergebnis) > config.MAX_AUSGABE_ZEICHEN:
             ergebnis = ergebnis[:config.MAX_AUSGABE_ZEICHEN] + "\n[gekürzt]"
         return ergebnis
+
+    def _schluessel(self, tc):
+        """Gleiche Aufrufe bekommen den gleichen Schlüssel, auch bei anderer Schreibweise."""
+        try:
+            args = json.dumps(self._argumente_lesen(tc["arguments"]), sort_keys=True)
+        except ValueError:
+            args = tc["arguments"]
+        return tc["name"], args
+
+    @staticmethod
+    def _aufgebraucht(name, erfolge):
+        return erfolge[name] >= config.MAX_ERFOLGE.get(name, config.MAX_TOOL_RUNDEN)
+
+    def _grund_lesen(self, tool_calls):
+        """Holt den Grund aus "abschliessen". Ist er unbrauchbar, gilt "erledigt"."""
+        try:
+            args = self._argumente_lesen(tool_calls[0]["arguments"])
+            return argumente_pruefen(args, ABSCHLIESSEN["function"]["parameters"])["grund"]
+        except (IndexError, ValueError):
+            return "erledigt"
 
     @staticmethod
     def _argumente_lesen(text):
@@ -141,7 +263,7 @@ class LLM:
             raise ValueError("Die Argumente müssen ein JSON-Objekt sein.")
         return args
 
-    def _assistant_nachricht(self, antwort, tool_calls):
+    def _assistant_nachricht(self, tool_calls):
         """Baut die Nachricht, mit der das Modell seine Tools angefordert hat."""
         aufrufe = []
         for tc in tool_calls:
@@ -157,15 +279,15 @@ class LLM:
                 "type": "function",
                 "function": {"name": tc["name"], "arguments": argumente},
             })
-        return {"role": "assistant", "content": antwort, "tool_calls": aufrufe}
+        return {"role": "assistant", "content": "", "tool_calls": aufrufe}
 
     # ---------- Hilfsmethoden für den API-Call ----------
 
-    def _extra_body(self):
+    def _extra_body(self, denken):
         # NVIDIA-spezifisch: schaltet das Denken des Modells an oder aus.
-        return {"chat_template_kwargs": {"enable_thinking": self.denken}}
+        return {"chat_template_kwargs": {"enable_thinking": denken}}
 
-    def _stream_ausgeben(self, completion):
+    def _stream_ausgeben(self, completion, text_zeigen):
         """Zeigt die Antwort live an und setzt die Stücke (Chunks) wieder zusammen."""
         antwort = ""
         reasoning_gesamt = ""
@@ -187,10 +309,9 @@ class LLM:
                 print(reasoning, end="", flush=True)
 
             if delta.content:
-                if not antwort:
-                    print("\n\nKI: ", end="")
+                if text_zeigen:
+                    print("\nKI: " if not antwort else "", delta.content, sep="", end="", flush=True)
                 antwort += delta.content
-                print(delta.content, end="", flush=True)
 
             # Auch Tool-Aufrufe kommen in Stücken. tc.index sagt, zu welchem
             # Aufruf das Stück gehört. setdefault legt den Eintrag beim ersten
