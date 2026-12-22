@@ -1,23 +1,34 @@
 """Zentrale Einstellungen. Alles, was man mal ändern will, steht hier."""
 from pathlib import Path
- 
+
+# Ordner, in dem diese Datei liegt. Alle Pfade hängen daran, damit das Programm
+# aus jedem Verzeichnis heraus dieselben Dateien findet.
+BASIS = Path(__file__).resolve().parent
+
 # API
 BASE_URL = "https://integrate.api.nvidia.com/v1"
 TIMEOUT_S = 120
- 
+# So oft wiederholt das SDK eine Anfrage bei Timeout, Rate-Limit (429) oder
+# Serverfehler (5xx). Die Wartezeit wächst dabei von Versuch zu Versuch.
+MAX_WIEDERHOLUNGEN = 3
+
 # Modelle
 MODELL_KOPF = "nvidia/nemotron-3.5-lightning-30b-a3b"
 MODELL_ARBEITER = "nvidia/nemotron-3.5-lightning-30b-a3b"
 KOPF_DENKT = True
 ARBEITER_DENKT = False
- 
+
+# Grenzen für den Agenten
+MAX_TOOL_RUNDEN = 20            # Anfragen pro Eingabe, danach ist Schluss
+MAX_AUSGABE_ZEICHEN = 10_000    # längere Tool-Ergebnisse werden gekürzt
+
 # Logging
-LOG_PFAD = "logs/calls.jsonl"
- 
+LOG_PFAD = BASIS / "logs" / "calls.jsonl"
+
 # Prompts liegen als Textdateien im Ordner prompts/
-PROMPT_ORDNER = Path(__file__).parent / "prompts"
- 
- 
+PROMPT_ORDNER = BASIS / "prompts"
+
+
 def lade_prompt(name):
+    """Liest prompts/<name>.md und gibt den Text zurück."""
     return (PROMPT_ORDNER / f"{name}.md").read_text(encoding="utf-8").strip()
- 
